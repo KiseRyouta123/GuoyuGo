@@ -10,7 +10,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GuóyǔGo" />
   <title>GuóyǔGo (國語Go) — Belajar Mandarin Taiwan</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23059669'/%3E%3Ctext x='64' y='86' font-size='64' font-weight='bold' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E5%9C%8B%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -84,30 +86,13 @@
       logRuntimeError('Promise Rejection', event.reason?.message || String(event.reason || 'Unhandled promise'));
     });
 
-    (function setupManifest() {
-      try {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#059669"/><text x="256" y="340" font-size="260" font-weight="bold" text-anchor="middle" fill="white" font-family="sans-serif">國</text></svg>`;
-        const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgIcon)));
-        const manifest = {
-          name: 'GuóyǔGo — Belajar Mandarin Taiwan',
-          short_name: 'GuóyǔGo',
-          description: 'Aplikasi belajar percakapan Mandarin Taiwan (繁體字 + Pinyin + ㄅㄆㄇㄈ) tanpa tekanan',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#f8fafc',
-          theme_color: '#059669',
-          icons: [
-            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(blob);
-        document.head.appendChild(link);
-      } catch { /* Abaikan di lingkungan terbatas */ }
-    })();
+   // Daftar Service Worker untuk instalasi PWA penuh
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 
     // =========================================================================
     // 1. DATA KURIKULUM TERVERIFIKASI (3 UNIT, 6 LESSON, 36 FRASA TAIWAN)
