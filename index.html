@@ -1,2125 +1,319 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#059669" />
+  <meta name="description" content="GuóyǔGo — Aplikasi belajar percakapan Mandarin Taiwan (繁體字 + Pinyin + ㄅㄆㄇㄈ), kosakata, dan latihan menulis Bopomofo tanpa batas." />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GuóyǔGo" />
+
   <title>GuóyǔGo (國語Go) — Belajar Mandarin Taiwan</title>
+
+  <!-- PWA Manifest & Ikon Kustom (tetap memakai file yang sudah ada di GitHub) -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon.png" />
   <link rel="apple-touch-icon" href="./icon.png" />
+
+  <!-- Font Non-Blocking: tidak menahan tampilan saat offline atau sinyal lambat -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
-            tc: ['"Noto Sans TC"', 'system-ui', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    * { -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
-      overscroll-behavior-y: none;
-    }
-    .font-tc { font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
-    .duo-underline {
-      border-bottom: 2px dotted #cbd5e1;
-      padding-bottom: 2px;
-    }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20%, 60% { transform: translateX(-6px); }
-      40%, 80% { transform: translateX(6px); }
-    }
-    .animate-shake { animation: shake 0.36s ease-in-out; }
-    @keyframes popIn {
-      0% { transform: scale(0.95); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop { animation: popIn 0.2s ease-out; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  </style>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    />
+  </noscript>
+
+  <!-- File 2/7: Tampilan Utama (tanpa Tailwind CDN, langsung instan saat offline) -->
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-200">
-  <!-- Container Utama Aplikasi -->
-  <div id="app"></div>
-  <!-- Container Modal & Toast -->
-  <div id="modal-root"></div>
-  <div id="toast-root" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
+<body>
+  <noscript>
+    <div style="padding:24px;font-family:system-ui,sans-serif;text-align:center;color:#0f172a;">
+      <strong>GuóyǔGo membutuhkan JavaScript.</strong><br />
+      Aktifkan JavaScript pada browser untuk menggunakan aplikasi ini.
+    </div>
+  </noscript>
 
+  <div id="app-shell" class="app-shell">
+    <!-- Header Atas Minimalis (Tanpa Streak) -->
+    <header id="app-header" class="app-header">
+      <div class="header-left">
+        <span class="brand-mark" aria-hidden="true">國</span>
+        <div class="header-titles">
+          <span class="brand-name">GuóyǔGo</span>
+          <span id="header-context" class="header-context">Section 1 • Dasar</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button
+          id="btn-header-mastery"
+          type="button"
+          class="header-pill"
+          aria-label="Ringkasan penguasaan dan syarat naik Section"
+          title="Status Penguasaan"
+        >
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="header-mastery-text">0%</span>
+        </button>
+
+        <button
+          id="btn-header-aid"
+          type="button"
+          class="header-icon-btn"
+          aria-label="Bantuan baca Pinyin dan Bopomofo"
+          title="Tampilkan / Sembunyikan Pinyin & Bopomofo"
+        >
+          <span id="header-aid-icon">拼</span>
+        </button>
+
+        <button
+          id="btn-debug-open"
+          type="button"
+          class="header-icon-btn header-debug-btn"
+          aria-label="Diagnostik dan perbaikan mandiri"
+          title="Diagnostik & Auto-Fix"
+        >
+          <span aria-hidden="true">🔧</span>
+          <span id="debug-error-badge" class="debug-badge" hidden>0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Area Konten Utama (4 Tab Terpisah) -->
+    <main id="app-main" class="app-main">
+      <!-- Tab 1: Peta Belajar Kalimat & Percakapan (Section -> Unit -> Lesson) -->
+      <section id="view-learn" class="tab-view is-active" data-view="learn" aria-label="Peta Belajar Kalimat">
+        <div id="boot-fallback" class="boot-fallback">
+          <div class="boot-spinner" aria-hidden="true"></div>
+          <p id="boot-status-text" class="boot-status-text">Memuat GuóyǔGo...</p>
+          <p id="boot-missing-files" class="boot-missing" hidden></p>
+        </div>
+      </section>
+
+      <!-- Tab 2: Bank & Latihan Kosakata + SRS + Frasa Kustom -->
+      <section id="view-vocab" class="tab-view" data-view="vocab" aria-label="Kosakata dan SRS" hidden></section>
+
+      <!-- Tab 3: Pembelajaran & Latihan Menulis Bopomofo (Zhuyin, Nada, Kombinasi, slot Hanzi) -->
+      <section id="view-bopomofo" class="tab-view" data-view="bopomofo" aria-label="Belajar Bopomofo" hidden></section>
+
+      <!-- Tab 4: Pengaturan, Mastery Engine, Salin Laporan AI & Cadangan JSON -->
+      <section id="view-settings" class="tab-view" data-view="settings" aria-label="Pengaturan dan Evaluasi" hidden></section>
+    </main>
+
+    <!-- Navigasi Bawah 4 Tab -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi utama">
+      <button type="button" class="nav-item is-active" data-tab="learn" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5" />
+          </svg>
+        </span>
+        <span class="nav-label">Belajar</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="vocab">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <line x1="9" y1="7" x2="16" y2="7" />
+            <line x1="9" y1="11" x2="14" y2="11" />
+          </svg>
+        </span>
+        <span class="nav-label">Kosakata</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="bopomofo">
+        <span class="nav-icon nav-zhuyin" aria-hidden="true">ㄅㄆ</span>
+        <span class="nav-label">Bopomofo</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="settings">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </span>
+        <span class="nav-label">Pengaturan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Layer Layar Penuh: Sesi Kuis Kalimat, Latihan Kosakata, Tulis Bopomofo, Jump Here & Ujian Section -->
+  <div id="quiz-overlay" class="quiz-overlay" role="dialog" aria-modal="true" aria-label="Sesi Latihan" hidden>
+    <div class="quiz-topbar">
+      <button id="quiz-close-btn" type="button" class="quiz-close-btn" aria-label="Keluar dari sesi">✕</button>
+      <div class="quiz-progress-track" aria-label="Progres sesi">
+        <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
+      </div>
+      <span id="quiz-meta-pill" class="quiz-meta-pill">1/1</span>
+    </div>
+
+    <!-- Bar status bantuan adaptif (kunci/buka Pinyin & Bopomofo pada Section 2+) -->
+    <div id="quiz-aid-bar" class="quiz-aid-bar" hidden></div>
+
+    <div id="quiz-body" class="quiz-body"></div>
+    <div id="quiz-footer" class="quiz-footer"></div>
+  </div>
+
+  <!-- Layer Modal: Guidebook Unit, Detail Simbol Bopomofo, Tips, Tambah Frasa, Diagnostik -->
+  <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Jendela Informasi" hidden>
+    <div id="modal-sheet" class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Info</h2>
+        <button id="modal-close-btn" type="button" class="modal-close-btn" aria-label="Tutup jendela">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer" hidden></div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Mengambang Singkat -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Inisialisasi Wadah Modular & Perekam Error Dini -->
   <script>
-    // =========================================================================
-    // 0. PENANGKAP ERROR RUNTIME GLOBAL & MANIFEST PWA DINAMIS
-    // =========================================================================
-    const runtimeErrorLogs = [];
+    (function () {
+      window.GUOYUGO_LOGS = [];
+      window.GUOYUGO_MISSING_FILES = [];
+      window.GUOYUGO_SECTIONS = [];
+      window.GUOYUGO_UNITS = [];
+      window.GUOYUGO_EXTRA_UNITS = window.GUOYUGO_UNITS;
+      window.GUOYUGO_TOKEN_READINGS = {};
+      window.GUOYUGO_BOPOMOFO = null;
+      window.GUOYUGO_WRITER = null;
+      window.GUOYUGO_BOOTED = false;
 
-    function logRuntimeError(source, message, detail = '') {
-      const entry = {
-        time: new Date().toLocaleTimeString('id-ID'),
-        source,
-        message: String(message || 'Unknown error'),
-        detail: String(detail || '')
-      };
-      runtimeErrorLogs.unshift(entry);
-      if (runtimeErrorLogs.length > 25) runtimeErrorLogs.pop();
-    }
-
-    window.addEventListener('error', (event) => {
-      logRuntimeError('Runtime Error', event.message, `${event.filename || ''}:${event.lineno || ''}`);
-    });
-
-    window.addEventListener('unhandledrejection', (event) => {
-      logRuntimeError('Promise Rejection', event.reason?.message || String(event.reason || 'Unhandled promise'));
-    });
-
-   // Daftar Service Worker untuk instalasi PWA penuh
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
-
-
-    // =========================================================================
-    // 1. DATA KURIKULUM TERVERIFIKASI (3 UNIT, 6 LESSON, 36 FRASA TAIWAN)
-    //    Selaras 1-ke-1: traditional <-> pinyinChars <-> zhuyin
-    // =========================================================================
-    const UNITS_META = [
-      {
-        unit: 1,
-        title: 'Unit 1: Sapaan & Chat Keluarga Kasual',
-        subtitle: 'Sapaan hangat harian, menanyakan kabar, dan respons sopan khas Taiwan',
-        color: 'emerald',
-        lessons: [
-          { lesson: 1, title: 'Sapaan Harian & Kabar', desc: '早安、午安、你吃飽了嗎？、最近好嗎？' },
-          { lesson: 2, title: 'Sopan Santun & Respons Chat', desc: '謝謝你、不會啦、沒關係、辛苦了、晚安' }
-        ]
-      },
-      {
-        unit: 2,
-        title: 'Unit 2: Aktivitas, Cuaca & Perjalanan',
-        subtitle: 'Obrolan cuaca harian, naik MRT (捷運), jam, dan pesan hati-hati',
-        color: 'sky',
-        lessons: [
-          { lesson: 1, title: 'Cuaca & Kondisi Hari Ini', desc: '今天很熱、下雨、帶傘、忙嗎、有點累' },
-          { lesson: 2, title: 'Bepergian, Jam & Hati-hati', desc: '現在幾點、搭捷運、快到了、路上小心' }
-        ]
-      },
-      {
-        unit: 3,
-        title: 'Unit 3: Makan, Minuman & Keseharian',
-        subtitle: 'Pesan boba (珍奶) ala kedai Taiwan dan ekspresi kasual sehari-hari',
-        color: 'amber',
-        lessons: [
-          { lesson: 1, title: 'Makanan & Minuman Khas Taiwan', desc: '珍奶、微糖去冰、很好吃、喝飲料' },
-          { lesson: 2, title: 'Ekspresi Kasual Sehari-hari', desc: '真的假的、沒問題、等等喔、再說一次' }
-        ]
-      }
-    ];
-
-    const CURRICULUM_DATA = [
-      // --- UNIT 1, LESSON 1 ---
-      {
-        id: 'u1_l1_01', unit: 1, lesson: 1,
-        traditional: '早安！',
-        pinyinChars: ['zǎo', 'ān', ''],
-        zhuyin: ['ㄗㄠˇ', 'ㄢ', ''],
-        pinyin: 'Zǎoān!',
-        meaning_id: 'Selamat pagi!',
-        tokens: ['早', '安'],
-        distractors: ['晚', '好', '嗎'],
-        taiwan_note: 'Di Taiwan, orang hampir selalu menyapa pagi dengan 早安 (zǎoān), bukan 早上好.'
-      },
-      {
-        id: 'u1_l1_02', unit: 1, lesson: 1,
-        traditional: '午安！',
-        pinyinChars: ['wǔ', 'ān', ''],
-        zhuyin: ['ㄨˇ', 'ㄢ', ''],
-        pinyin: 'Wǔān!',
-        meaning_id: 'Selamat siang!',
-        tokens: ['午', '安'],
-        distractors: ['早', '晚', '呢'],
-        taiwan_note: 'Sapaan siang yang sangat ramah dan umum di chat LINE maupun saat bertemu kerabat di Taiwan.'
-      },
-      {
-        id: 'u1_l1_03', unit: 1, lesson: 1,
-        traditional: '你吃飽了嗎？',
-        pinyinChars: ['nǐ', 'chī', 'bǎo', 'le', 'ma', ''],
-        zhuyin: ['ㄋㄧˇ', 'ㄔ', 'ㄅㄠˇ', '˙ㄌㄜ', '˙ㄇㄚ', ''],
-        pinyin: 'Nǐ chībǎo le ma?',
-        meaning_id: 'Kamu sudah makan (kenyang)?',
-        tokens: ['你', '吃飽', '了', '嗎'],
-        distractors: ['我', '還沒', '晚安'],
-        taiwan_note: 'Sapaan hangat khas Taiwan untuk menunjukkan perhatian kepada keluarga atau teman dekat.'
-      },
-      {
-        id: 'u1_l1_04', unit: 1, lesson: 1,
-        traditional: '我吃飽了。',
-        pinyinChars: ['wǒ', 'chī', 'bǎo', 'le', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄔ', 'ㄅㄠˇ', '˙ㄌㄜ', ''],
-        pinyin: 'Wǒ chībǎo le.',
-        meaning_id: 'Saya sudah makan (kenyang).',
-        tokens: ['我', '吃飽', '了'],
-        distractors: ['你', '嗎', '好'],
-        taiwan_note: 'Jawaban alami untuk 你吃飽了嗎？ Partikel 了 (˙ㄌㄜ) bernada netral menandakan sudah selesai.'
-      },
-      {
-        id: 'u1_l1_05', unit: 1, lesson: 1,
-        traditional: '最近好嗎？',
-        pinyinChars: ['zuì', 'jìn', 'hǎo', 'ma', ''],
-        zhuyin: ['ㄗㄨㄟˋ', 'ㄐㄧㄣˋ', 'ㄏㄠˇ', '˙ㄇㄚ', ''],
-        pinyin: 'Zuìjìn hǎo ma?',
-        meaning_id: 'Belakangan ini apa kabar?',
-        tokens: ['最近', '好', '嗎'],
-        distractors: ['今天', '很', '呢'],
-        taiwan_note: 'Lebih natural dibanding 你好嗎 saat menanyakan kabar keluarga atau teman yang sudah lama tidak bertemu.'
-      },
-      {
-        id: 'u1_l1_06', unit: 1, lesson: 1,
-        traditional: '我很好，你呢？',
-        pinyinChars: ['wǒ', 'hěn', 'hǎo', '', 'nǐ', 'ne', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄏㄣˇ', 'ㄏㄠˇ', '', 'ㄋㄧˇ', '˙ㄋㄜ', ''],
-        pinyin: 'Wǒ hěn hǎo, nǐ ne?',
-        meaning_id: 'Saya baik-baik saja, kamu bagaimana?',
-        tokens: ['我', '很好', '你', '呢'],
-        distractors: ['嗎', '早安', '了'],
-        taiwan_note: 'Partikel 呢 (˙ㄋㄜ) bernada netral dipakai untuk membalikkan pertanyaan dengan santai ("kalau kamu?").'
-      },
-
-      // --- UNIT 1, LESSON 2 ---
-      {
-        id: 'u1_l2_01', unit: 1, lesson: 2,
-        traditional: '謝謝你！',
-        pinyinChars: ['xiè', 'xie', 'nǐ', ''],
-        zhuyin: ['ㄒㄧㄝˋ', '˙ㄒㄧㄝ', 'ㄋㄧˇ', ''],
-        pinyin: 'Xièxie nǐ!',
-        meaning_id: 'Terima kasih padamu!',
-        tokens: ['謝謝', '你'],
-        distractors: ['我', '啦', '嗎'],
-        taiwan_note: 'Suku kata kedua 謝 dibaca ringan (˙ㄒㄧㄝ). Menambah 你 membuat ucapan lebih tulus dan akrab.'
-      },
-      {
-        id: 'u1_l2_02', unit: 1, lesson: 2,
-        traditional: '不會啦！',
-        pinyinChars: ['bú', 'huì', 'la', ''],
-        zhuyin: ['ㄅㄨˋ', 'ㄏㄨㄟˋ', '˙ㄌㄚ', ''],
-        pinyin: 'Búhuì la!',
-        meaning_id: 'Sama-sama kok! / Nggak masalah kok!',
-        tokens: ['不會', '啦'],
-        distractors: ['謝謝', '喔', '嗎'],
-        taiwan_note: 'Sangat khas Taiwan! Orang Taiwan lebih sering membalas terima kasih dengan 不會 atau 不會啦 daripada 不客氣.'
-      },
-      {
-        id: 'u1_l2_03', unit: 1, lesson: 2,
-        traditional: '沒關係。',
-        pinyinChars: ['méi', 'guān', 'xi', ''],
-        zhuyin: ['ㄇㄟˊ', 'ㄍㄨㄢ', '˙ㄒㄧ', ''],
-        pinyin: 'Méi guānxi.',
-        meaning_id: 'Tidak apa-apa.',
-        tokens: ['沒', '關係'],
-        distractors: ['不', '問題', '好'],
-        taiwan_note: 'Dipakai untuk menanggapi permintaan maaf atau menenangkan lawan bicara. 係 di sini bernada netral (˙ㄒㄧ).'
-      },
-      {
-        id: 'u1_l2_04', unit: 1, lesson: 2,
-        traditional: '不好意思！',
-        pinyinChars: ['bù', 'hǎo', 'yì', 'si', ''],
-        zhuyin: ['ㄅㄨˋ', 'ㄏㄠˇ', 'ㄧˋ', '˙ㄙ', ''],
-        pinyin: 'Bùhǎoyìsi!',
-        meaning_id: 'Permisi! / Maaf ya (sungkan)!',
-        tokens: ['不好', '意思'],
-        distractors: ['沒', '關係', '謝謝'],
-        taiwan_note: 'Ungkapan serbaguna paling sering terdengar di Taiwan: bisa untuk permisi, minta maaf ringan, atau merasa sungkan.'
-      },
-      {
-        id: 'u1_l2_05', unit: 1, lesson: 2,
-        traditional: '辛苦了！',
-        pinyinChars: ['xīn', 'kǔ', 'le', ''],
-        zhuyin: ['ㄒㄧㄣ', 'ㄎㄨˇ', '˙ㄌㄜ', ''],
-        pinyin: 'Xīnkǔ le!',
-        meaning_id: 'Terima kasih atas kerja kerasnya!',
-        tokens: ['辛苦', '了'],
-        distractors: ['晚安', '啦', '嗎'],
-        taiwan_note: 'Ucapan apresiasi hangat untuk keluarga yang baru pulang kerja atau teman yang sudah membantu.'
-      },
-      {
-        id: 'u1_l2_06', unit: 1, lesson: 2,
-        traditional: '晚安，早點睡！',
-        pinyinChars: ['wǎn', 'ān', '', 'zǎo', 'diǎn', 'shuì', ''],
-        zhuyin: ['ㄨㄢˇ', 'ㄢ', '', 'ㄗㄠˇ', 'ㄉㄧㄢˇ', 'ㄕㄨㄟˋ', ''],
-        pinyin: 'Wǎnān, zǎodiǎn shuì!',
-        meaning_id: 'Selamat malam, tidur lebih awal ya!',
-        tokens: ['晚安', '早點', '睡'],
-        distractors: ['早安', '吃飽', '呢'],
-        taiwan_note: 'Penutup chat malam yang sangat hangat dan penuh perhatian untuk keluarga atau orang terdekat.'
-      },
-
-      // --- UNIT 2, LESSON 1 ---
-      {
-        id: 'u2_l1_01', unit: 2, lesson: 1,
-        traditional: '今天很熱。',
-        pinyinChars: ['jīn', 'tiān', 'hěn', 'rè', ''],
-        zhuyin: ['ㄐㄧㄣ', 'ㄊㄧㄢ', 'ㄏㄣˇ', 'ㄖㄜˋ', ''],
-        pinyin: 'Jīntiān hěn rè.',
-        meaning_id: 'Hari ini sangat panas.',
-        tokens: ['今天', '很', '熱'],
-        distractors: ['冷', '下雨', '忙'],
-        taiwan_note: 'Musim panas di Taiwan terkenal panas dan lembap, sehingga kalimat ini sangat sering muncul di percakapan.'
-      },
-      {
-        id: 'u2_l1_02', unit: 2, lesson: 1,
-        traditional: '今天有點冷。',
-        pinyinChars: ['jīn', 'tiān', 'yǒu', 'diǎn', 'lěng', ''],
-        zhuyin: ['ㄐㄧㄣ', 'ㄊㄧㄢ', 'ㄧㄡˇ', 'ㄉㄧㄢˇ', 'ㄌㄥˇ', ''],
-        pinyin: 'Jīntiān yǒudiǎn lěng.',
-        meaning_id: 'Hari ini agak dingin.',
-        tokens: ['今天', '有點', '冷'],
-        distractors: ['熱', '很', '下雨'],
-        taiwan_note: '有點 (yǒudiǎn) adalah bentuk kasual dari 有一點, dipakai sebelum kata sifat untuk menyatakan "agak".'
-      },
-      {
-        id: 'u2_l1_03', unit: 2, lesson: 1,
-        traditional: '外面在下雨。',
-        pinyinChars: ['wài', 'miàn', 'zài', 'xià', 'yǔ', ''],
-        zhuyin: ['ㄨㄞˋ', 'ㄇㄧㄢˋ', 'ㄗㄞˋ', 'ㄒㄧㄚˋ', 'ㄩˇ', ''],
-        pinyin: 'Wàimiàn zài xiàyǔ.',
-        meaning_id: 'Di luar sedang turun hujan.',
-        tokens: ['外面', '在', '下雨'],
-        distractors: ['今天', '很熱', '帶傘'],
-        taiwan_note: 'Kata 在 (zài) di depan kata kerja menyatakan aktivitas yang sedang berlangsung saat ini.'
-      },
-      {
-        id: 'u2_l1_04', unit: 2, lesson: 1,
-        traditional: '記得帶傘喔！',
-        pinyinChars: ['jì', 'de', 'dài', 'sǎn', 'o', ''],
-        zhuyin: ['ㄐㄧˋ', '˙ㄉㄜ', 'ㄉㄞˋ', 'ㄙㄢˇ', '˙ㄛ', ''],
-        pinyin: 'Jìde dài sǎn o!',
-        meaning_id: 'Ingat bawa payung ya!',
-        tokens: ['記得', '帶傘', '喔'],
-        distractors: ['下雨', '啦', '嗎'],
-        taiwan_note: 'Akhiran 喔 (˙ㄛ) sangat khas Taiwan untuk membuat pengingat terdengar lembut, bukan seperti menyuruh.'
-      },
-      {
-        id: 'u2_l1_05', unit: 2, lesson: 1,
-        traditional: '你今天忙嗎？',
-        pinyinChars: ['nǐ', 'jīn', 'tiān', 'máng', 'ma', ''],
-        zhuyin: ['ㄋㄧˇ', 'ㄐㄧㄣ', 'ㄊㄧㄢ', 'ㄇㄤˊ', '˙ㄇㄚ', ''],
-        pinyin: 'Nǐ jīntiān máng ma?',
-        meaning_id: 'Kamu hari ini sibuk tidak?',
-        tokens: ['你', '今天', '忙', '嗎'],
-        distractors: ['我', '累', '呢'],
-        taiwan_note: 'Pembuka chat yang sopan sebelum mengajak ngobrol panjang atau janjian.'
-      },
-      {
-        id: 'u2_l1_06', unit: 2, lesson: 1,
-        traditional: '我今天有點累。',
-        pinyinChars: ['wǒ', 'jīn', 'tiān', 'yǒu', 'diǎn', 'lèi', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄐㄧㄣ', 'ㄊㄧㄢ', 'ㄧㄡˇ', 'ㄉㄧㄢˇ', 'ㄌㄟˋ', ''],
-        pinyin: 'Wǒ jīntiān yǒudiǎn lèi.',
-        meaning_id: 'Saya hari ini agak capek.',
-        tokens: ['我', '今天', '有點', '累'],
-        distractors: ['你', '忙', '冷'],
-        taiwan_note: 'Cara jujur dan santai untuk berbagi kondisi harian ke keluarga atau teman.'
-      },
-
-      // --- UNIT 2, LESSON 2 ---
-      {
-        id: 'u2_l2_01', unit: 2, lesson: 2,
-        traditional: '現在幾點？',
-        pinyinChars: ['xiàn', 'zài', 'jǐ', 'diǎn', ''],
-        zhuyin: ['ㄒㄧㄢˋ', 'ㄗㄞˋ', 'ㄐㄧˇ', 'ㄉㄧㄢˇ', ''],
-        pinyin: 'Xiànzài jǐ diǎn?',
-        meaning_id: 'Sekarang jam berapa?',
-        tokens: ['現在', '幾點'],
-        distractors: ['哪裡', '捷運', '到了'],
-        taiwan_note: 'Pertanyaan dasar untuk menanyakan waktu. 幾點 secara harfiah berarti "jam berapa".'
-      },
-      {
-        id: 'u2_l2_02', unit: 2, lesson: 2,
-        traditional: '你要去哪裡？',
-        pinyinChars: ['nǐ', 'yào', 'qù', 'nǎ', 'lǐ', ''],
-        zhuyin: ['ㄋㄧˇ', 'ㄧㄠˋ', 'ㄑㄩˋ', 'ㄋㄚˇ', 'ㄌㄧˇ', ''],
-        pinyin: 'Nǐ yào qù nǎlǐ?',
-        meaning_id: 'Kamu mau pergi ke mana?',
-        tokens: ['你', '要去', '哪裡'],
-        distractors: ['我', '幾點', '捷運'],
-        taiwan_note: 'Di Taiwan selalu memakai 哪裡 (nǎlǐ) untuk "di mana / ke mana", bukan 哪兒 (nǎr).'
-      },
-      {
-        id: 'u2_l2_03', unit: 2, lesson: 2,
-        traditional: '我要搭捷運。',
-        pinyinChars: ['wǒ', 'yào', 'dā', 'jié', 'yùn', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄧㄠˋ', 'ㄉㄚ', 'ㄐㄧㄝˊ', 'ㄩㄣˋ', ''],
-        pinyin: 'Wǒ yào dā jiéyùn.',
-        meaning_id: 'Saya mau naik MRT.',
-        tokens: ['我', '要搭', '捷運'],
-        distractors: ['去', '哪裡', '快到'],
-        taiwan_note: 'Kosakata wajib Taiwan! MRT disebut 捷運 (jiéyùn), bukan 地鐵. Kata "naik kendaraan" umumnya 搭 (dā).'
-      },
-      {
-        id: 'u2_l2_04', unit: 2, lesson: 2,
-        traditional: '我快到了。',
-        pinyinChars: ['wǒ', 'kuài', 'dào', 'le', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄎㄨㄞˋ', 'ㄉㄠˋ', '˙ㄌㄜ', ''],
-        pinyin: 'Wǒ kuài dào le.',
-        meaning_id: 'Saya hampir sampai.',
-        tokens: ['我', '快', '到了'],
-        distractors: ['你', '小心', '幾點'],
-        taiwan_note: 'Pola 快...了 (kuài...le) menyatakan sesuatu yang sebentar lagi terjadi. Sangat sering dipakai saat janjian.'
-      },
-      {
-        id: 'u2_l2_05', unit: 2, lesson: 2,
-        traditional: '路上小心！',
-        pinyinChars: ['lù', 'shàng', 'xiǎo', 'xīn', ''],
-        zhuyin: ['ㄌㄨˋ', 'ㄕㄤˋ', 'ㄒㄧㄠˇ', 'ㄒㄧㄣ', ''],
-        pinyin: 'Lùshàng xiǎoxīn!',
-        meaning_id: 'Hati-hati di jalan!',
-        tokens: ['路上', '小心'],
-        distractors: ['捷運', '到了', '現在'],
-        taiwan_note: 'Pesan perpisahan wajib saat melepas teman atau keluarga pulang di Taiwan.'
-      },
-      {
-        id: 'u2_l2_06', unit: 2, lesson: 2,
-        traditional: '到了跟我說！',
-        pinyinChars: ['dào', 'le', 'gēn', 'wǒ', 'shuō', ''],
-        zhuyin: ['ㄉㄠˋ', '˙ㄌㄜ', 'ㄍㄣ', 'ㄨㄛˇ', 'ㄕㄨㄛ', ''],
-        pinyin: 'Dào le gēn wǒ shuō!',
-        meaning_id: 'Kalau sudah sampai kabari aku ya!',
-        tokens: ['到了', '跟', '我說'],
-        distractors: ['小心', '快', '現在'],
-        taiwan_note: 'Di Taiwan, kata 跟 (gēn) sangat sering dipakai untuk "kepada" saat berbicara (跟我說 = beri tahu aku).'
-      },
-
-      // --- UNIT 3, LESSON 1 ---
-      {
-        id: 'u3_l1_01', unit: 3, lesson: 1,
-        traditional: '我要一杯珍奶。',
-        pinyinChars: ['wǒ', 'yào', 'yì', 'bēi', 'zhēn', 'nǎi', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄧㄠˋ', 'ㄧ', 'ㄅㄟ', 'ㄓㄣ', 'ㄋㄞˇ', ''],
-        pinyin: 'Wǒ yào yì bēi zhēnnǎi.',
-        meaning_id: 'Saya mau segelas boba milk tea.',
-        tokens: ['我要', '一杯', '珍奶'],
-        distractors: ['微糖', '好吃', '飲料'],
-        taiwan_note: '珍奶 (zhēnnǎi) adalah singkatan super populer di Taiwan dari 珍珠奶茶 (bubble milk tea).'
-      },
-      {
-        id: 'u3_l1_02', unit: 3, lesson: 1,
-        traditional: '微糖去冰，謝謝。',
-        pinyinChars: ['wéi', 'táng', 'qù', 'bīng', '', 'xiè', 'xie', ''],
-        zhuyin: ['ㄨㄟˊ', 'ㄊㄤˊ', 'ㄑㄩˋ', 'ㄅㄧㄥ', '', 'ㄒㄧㄝˋ', '˙ㄒㄧㄝ', ''],
-        pinyin: 'Wéitáng qùbīng, xièxie.',
-        meaning_id: 'Gula sedikit (30%), tanpa es, terima kasih.',
-        tokens: ['微糖', '去冰', '謝謝'],
-        distractors: ['珍奶', '一杯', '餓了'],
-        taiwan_note: 'Frasa sakti di kedai minuman Taiwan! 微糖 = 30% gula, 去冰 = tanpa es batu.'
-      },
-      {
-        id: 'u3_l1_03', unit: 3, lesson: 1,
-        traditional: '這個很好吃！',
-        pinyinChars: ['zhè', 'ge', 'hěn', 'hǎo', 'chī', ''],
-        zhuyin: ['ㄓㄜˋ', '˙ㄍㄜ', 'ㄏㄣˇ', 'ㄏㄠˇ', 'ㄔ', ''],
-        pinyin: 'Zhège hěn hǎochī!',
-        meaning_id: 'Ini sangat enak!',
-        tokens: ['這個', '很', '好吃'],
-        distractors: ['喝', '餓了', '珍奶'],
-        taiwan_note: 'Untuk memuji makanan pakai 好吃 (hǎochī); kalau minuman enak pakai 好喝 (hǎohē).'
-      },
-      {
-        id: 'u3_l1_04', unit: 3, lesson: 1,
-        traditional: '你餓了嗎？',
-        pinyinChars: ['nǐ', 'è', 'le', 'ma', ''],
-        zhuyin: ['ㄋㄧˇ', 'ㄜˋ', '˙ㄌㄜ', '˙ㄇㄚ', ''],
-        pinyin: 'Nǐ è le ma?',
-        meaning_id: 'Kamu sudah lapar?',
-        tokens: ['你', '餓', '了', '嗎'],
-        distractors: ['我', '好吃', '晚餐'],
-        taiwan_note: 'Singkat dan akrab untuk menanyakan apakah lawan bicara sudah lapar.'
-      },
-      {
-        id: 'u3_l1_05', unit: 3, lesson: 1,
-        traditional: '晚餐想吃什麼？',
-        pinyinChars: ['wǎn', 'cān', 'xiǎng', 'chī', 'shén', 'me', ''],
-        zhuyin: ['ㄨㄢˇ', 'ㄘㄢ', 'ㄒㄧㄤˇ', 'ㄔ', 'ㄕㄣˊ', '˙ㄇㄜ', ''],
-        pinyin: 'Wǎncān xiǎng chī shénme?',
-        meaning_id: 'Makan malam mau makan apa?',
-        tokens: ['晚餐', '想吃', '什麼'],
-        distractors: ['飲料', '珍奶', '餓了'],
-        taiwan_note: 'Pertanyaan harian paling klasik bersama keluarga atau teman menjelang sore.'
-      },
-      {
-        id: 'u3_l1_06', unit: 3, lesson: 1,
-        traditional: '我請你喝飲料。',
-        pinyinChars: ['wǒ', 'qǐng', 'nǐ', 'hē', 'yǐn', 'liào', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄑㄧㄥˇ', 'ㄋㄧˇ', 'ㄏㄜ', 'ㄧㄣˇ', 'ㄌㄧㄠˋ', ''],
-        pinyin: 'Wǒ qǐng nǐ hē yǐnliào.',
-        meaning_id: 'Aku traktir kamu minum (minuman).',
-        tokens: ['我請你', '喝', '飲料'],
-        distractors: ['吃', '晚餐', '微糖'],
-        taiwan_note: 'Budaya mentraktir minuman (請喝飲料) sangat akrab di Taiwan untuk berterima kasih atau merayakan hal kecil.'
-      },
-
-      // --- UNIT 3, LESSON 2 ---
-      {
-        id: 'u3_l2_01', unit: 3, lesson: 2,
-        traditional: '真的假的？',
-        pinyinChars: ['zhēn', 'de', 'jiǎ', 'de', ''],
-        zhuyin: ['ㄓㄣ', '˙ㄉㄜ', 'ㄐㄧㄚˇ', '˙ㄉㄜ', ''],
-        pinyin: 'Zhēnde jiǎde?',
-        meaning_id: 'Serius nih? / Beneran nggak sih?',
-        tokens: ['真的', '假的'],
-        distractors: ['問題', '等等', '可以'],
-        taiwan_note: 'Ekspresi kaget paling ikonik di Taiwan! Sering dipakai saat mendengar kabar seru atau tak terduga.'
-      },
-      {
-        id: 'u3_l2_02', unit: 3, lesson: 2,
-        traditional: '沒問題！',
-        pinyinChars: ['méi', 'wèn', 'tí', ''],
-        zhuyin: ['ㄇㄟˊ', 'ㄨㄣˋ', 'ㄊㄧˊ', ''],
-        pinyin: 'Méi wèntí!',
-        meaning_id: 'Tidak masalah! / Siap!',
-        tokens: ['沒', '問題'],
-        distractors: ['不', '關係', '可以'],
-        taiwan_note: 'Respons cepat dan percaya diri saat menyanggupi permintaan bantuan.'
-      },
-      {
-        id: 'u3_l2_03', unit: 3, lesson: 2,
-        traditional: '等等喔！',
-        pinyinChars: ['děng', 'děng', 'o', ''],
-        zhuyin: ['ㄉㄥˇ', 'ㄉㄥˇ', '˙ㄛ', ''],
-        pinyin: 'Děngděng o!',
-        meaning_id: 'Tunggu sebentar ya!',
-        tokens: ['等等', '喔'],
-        distractors: ['啦', '嗎', '好啊'],
-        taiwan_note: 'Mengulang kata 等等 ditambah 喔 terdengar ramah, santai, dan sopan.'
-      },
-      {
-        id: 'u3_l2_04', unit: 3, lesson: 2,
-        traditional: '好啊，可以！',
-        pinyinChars: ['hǎo', 'a', '', 'kě', 'yǐ', ''],
-        zhuyin: ['ㄏㄠˇ', '˙ㄚ', '', 'ㄎㄜˇ', 'ㄧˇ', ''],
-        pinyin: 'Hǎo a, kěyǐ!',
-        meaning_id: 'Oke deh, boleh!',
-        tokens: ['好啊', '可以'],
-        distractors: ['不行', '問題', '等等'],
-        taiwan_note: 'Partikel 啊 (˙ㄚ) membuat persetujuan 好 terasa jauh lebih hangat dan antusias.'
-      },
-      {
-        id: 'u3_l2_05', unit: 3, lesson: 2,
-        traditional: '我聽不懂。',
-        pinyinChars: ['wǒ', 'tīng', 'bù', 'dǒng', ''],
-        zhuyin: ['ㄨㄛˇ', 'ㄊㄧㄥ', 'ㄅㄨˋ', 'ㄉㄨㄥˇ', ''],
-        pinyin: 'Wǒ tīng bù dǒng.',
-        meaning_id: 'Saya tidak mengerti (yang didengar).',
-        tokens: ['我', '聽', '不懂'],
-        distractors: ['你', '可以', '再說'],
-        taiwan_note: 'Kalimat penyelamat saat belajar bahasa! 聽 = mendengar, 不懂 = tidak paham.'
-      },
-      {
-        id: 'u3_l2_06', unit: 3, lesson: 2,
-        traditional: '可以再說一次嗎？',
-        pinyinChars: ['kě', 'yǐ', 'zài', 'shuō', 'yí', 'cì', 'ma', ''],
-        zhuyin: ['ㄎㄜˇ', 'ㄧˇ', 'ㄗㄞˋ', 'ㄕㄨㄛ', 'ㄧ', 'ㄘˋ', '˙ㄇㄚ', ''],
-        pinyin: 'Kěyǐ zài shuō yí cì ma?',
-        meaning_id: 'Bisa diulangi sekali lagi?',
-        tokens: ['可以', '再說', '一次', '嗎'],
-        distractors: ['我', '聽不懂', '等等'],
-        taiwan_note: 'Sangat sopan untuk meminta lawan bicara di Taiwan mengulang kalimatnya lebih pelan.'
-      }
-    ];
-
-    // Peta karakter -> { py, zy } otomatis dari seluruh kurikulum + pengecoh ekstra
-    const CHAR_LOOKUP = {
-      '還': { py: 'hái', zy: 'ㄏㄞˊ' },
-      '行': { py: 'xíng', zy: 'ㄒㄧㄥˊ' }
-    };
-    CURRICULUM_DATA.forEach((it) => {
-      const chars = Array.from(it.traditional);
-      chars.forEach((ch, idx) => {
-        if (!CHAR_LOOKUP[ch] && it.pinyinChars[idx]) {
-          CHAR_LOOKUP[ch] = { py: it.pinyinChars[idx], zy: it.zhuyin[idx] || '' };
+      window.guoyugoRegisterPack = function (pack) {
+        if (!pack || typeof pack !== "object") return;
+        if (Array.isArray(pack.sections)) {
+          pack.sections.forEach(function (sec) {
+            if (sec && sec.id) window.GUOYUGO_SECTIONS.push(sec);
+          });
         }
-      });
-    });
+        if (Array.isArray(pack.units)) {
+          pack.units.forEach(function (unit) {
+            if (unit && unit.id) window.GUOYUGO_UNITS.push(unit);
+          });
+        }
+        if (pack.id && Array.isArray(pack.lessons)) {
+          window.GUOYUGO_UNITS.push(pack);
+        }
+        if (pack.tokenReadings && typeof pack.tokenReadings === "object") {
+          Object.assign(window.GUOYUGO_TOKEN_READINGS, pack.tokenReadings);
+        }
+      };
 
-    // =========================================================================
-    // 2. UTILITAS, STORAGE, AUDIO & SFX
-    // =========================================================================
-    const STORAGE_KEY = 'guoyugo_tw_calm_v4';
-    const PUNCT_REGEX = /[？。！,.?!，、；：「」『』（）()\s]/;
-
-    const LEITNER_MS = {
-      1: 4 * 60 * 60 * 1000,
-      2: 24 * 60 * 60 * 1000,
-      3: 3 * 24 * 60 * 60 * 1000,
-      4: 7 * 24 * 60 * 60 * 1000,
-      5: 14 * 24 * 60 * 60 * 1000
-    };
-
-    const DEFAULT_STATE = {
-      completedSessions: 0,
-      completedLessons: [],
-      srs: {},
-      customItems: [],
-      settings: {
-        showPinyin: true,   // Pinyin kecil di atas huruf (default ON)
-        showZhuyin: true,   // Zhuyin sejajar di bawah huruf (default ON)
-        toneColors: true,
-        unlockAll: false
-      }
-    };
-
-    function getLocalDateStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function isInsideSandboxIframe() {
-      try {
-        return window.self !== window.top;
-      } catch {
-        return true;
-      }
-    }
-
-    function sanitizeImportedState(rawObj) {
-      const src = (rawObj && rawObj.data && typeof rawObj.data === 'object') ? rawObj.data : rawObj;
-      if (!src || typeof src !== 'object') return structuredClone(DEFAULT_STATE);
-
-      const normalizedLessons = Array.isArray(src.completedLessons)
-        ? src.completedLessons.filter((k) => typeof k === 'string').map((k) =>
-            /^u\d+_l\d+$/.test(k) ? k.replace(/^u(\d+)_l(\d+)$/, '$1-$2') : k
-          )
-        : [];
-
-      const cleanSrs = {};
-      if (src.srs && typeof src.srs === 'object') {
-        Object.entries(src.srs).forEach(([id, rec]) => {
-          if (rec && typeof rec === 'object') {
-            cleanSrs[id] = {
-              box: Math.min(5, Math.max(1, Number(rec.box) || 1)),
-              nextReviewAt: Number(rec.nextReviewAt) || Date.now(),
-              wrongCount: Math.max(0, Number(rec.wrongCount) || 0)
-            };
+      window.guoyugoLog = function (type, message, detail) {
+        try {
+          window.GUOYUGO_LOGS.push({
+            time: new Date().toISOString(),
+            type: String(type || "Error"),
+            message: String(message || "Kesalahan tidak diketahui"),
+            detail: detail ? String(detail) : ""
+          });
+          if (window.GUOYUGO_LOGS.length > 60) window.GUOYUGO_LOGS.shift();
+          var badge = document.getElementById("debug-error-badge");
+          if (badge) {
+            badge.textContent = String(window.GUOYUGO_LOGS.length);
+            badge.hidden = false;
           }
-        });
-      }
-
-      const cleanCustom = Array.isArray(src.customItems)
-        ? src.customItems.filter((it) => it && typeof it.traditional === 'string' && typeof it.meaning_id === 'string').map((it) => ({
-            ...it,
-            isCustom: true,
-            zhuyin: Array.isArray(it.zhuyin) ? it.zhuyin : [],
-            pinyinChars: Array.isArray(it.pinyinChars) ? it.pinyinChars : [],
-            tokens: Array.isArray(it.tokens) && it.tokens.length ? it.tokens : Array.from(it.traditional).filter((c) => !PUNCT_REGEX.test(c))
-          }))
-        : [];
-
-      const oldSettings = src.settings || {};
-      return {
-        completedSessions: Math.max(0, Number(src.completedSessions) || normalizedLessons.length || 0),
-        completedLessons: [...new Set(normalizedLessons)],
-        srs: cleanSrs,
-        customItems: cleanCustom,
-        settings: {
-          showPinyin: typeof oldSettings.showPinyin === 'boolean' ? oldSettings.showPinyin : true,
-          showZhuyin: typeof oldSettings.showZhuyin === 'boolean' ? oldSettings.showZhuyin : true,
-          toneColors: typeof oldSettings.toneColors === 'boolean' ? oldSettings.toneColors : true,
-          unlockAll: typeof oldSettings.unlockAll === 'boolean' ? oldSettings.unlockAll : false
-        }
+        } catch (_) {}
       };
-    }
 
-    function loadState() {
-      try {
-        const raw =
-          localStorage.getItem(STORAGE_KEY) ||
-          localStorage.getItem('guoyugo_tw_calm_v3') ||
-          localStorage.getItem('guoyugo_tw_html_v2') ||
-          localStorage.getItem('guoyugo_tw_state_v1');
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        return sanitizeImportedState(JSON.parse(raw));
-      } catch (e) {
-        logRuntimeError('Storage Load', e.message);
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch { /* Abaikan di sandbox/incognito */ }
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function normalizeHanzi(str) {
-      return String(str || '').trim().replace(/[？。！,.?!，、；：「」『』（）()\s]+/g, '');
-    }
-
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function getToneFromZhuyin(zy) {
-      if (!zy) return 0;
-      if (zy.startsWith('˙')) return 5;
-      if (zy.endsWith('ˊ')) return 2;
-      if (zy.endsWith('ˇ')) return 3;
-      if (zy.endsWith('ˋ')) return 4;
-      return 1;
-    }
-
-    const TONE_COLORS = {
-      0: 'text-slate-500',
-      1: 'text-blue-600',
-      2: 'text-emerald-600',
-      3: 'text-purple-600',
-      4: 'text-rose-600',
-      5: 'text-slate-500'
-    };
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const root = document.getElementById('toast-root');
-      if (!root) return;
-      root.innerHTML = `<div class="animate-pop bg-slate-800 text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-lg whitespace-nowrap">${escapeHtml(msg)}</div>`;
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 3000);
-    }
-
-    // Web Audio API SFX (dengan rebuild jika macet)
-    let sharedAudioCtx = null;
-    function getAudioCtx() {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
-        sharedAudioCtx = new AudioCtx();
-      }
-      if (sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume().catch(() => {});
-      }
-      return sharedAudioCtx;
-    }
-
-    function playSfx(type) {
-      try {
-        const ctx = getAudioCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        if (type === 'correct') {
-          [523.25, 659.25].forEach((freq, i) => {
-            const o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(freq, now + i * 0.09);
-            g.gain.setValueAtTime(0.14, now + i * 0.09);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.22);
-            o.connect(g); g.connect(ctx.destination);
-            o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.24);
-          });
-        } else if (type === 'wrong') {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'triangle';
-          o.frequency.setValueAtTime(210, now);
-          o.frequency.linearRampToValueAtTime(155, now + 0.22);
-          g.gain.setValueAtTime(0.15, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(now); o.stop(now + 0.26);
-        } else if (type === 'complete') {
-          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-            const o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.setValueAtTime(freq, now + i * 0.11);
-            g.gain.setValueAtTime(0.15, now + i * 0.11);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.32);
-            o.connect(g); g.connect(ctx.destination);
-            o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.35);
-          });
-        }
-      } catch { /* Abaikan */ }
-    }
-
-    // Web Speech API (Prioritas zh-TW)
-    let availableVoices = [];
-    let twVoiceStatus = { supported: false, hasTW: false, activeVoiceName: 'Belum terdeteksi' };
-    let sandboxBannerDismissed = false;
-
-    function refreshVoices() {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        twVoiceStatus = { supported: false, hasTW: false, activeVoiceName: 'Tidak tersedia di lingkungan ini' };
-        return;
-      }
-      availableVoices = window.speechSynthesis.getVoices() || [];
-      const norm = (l) => (l || '').toLowerCase().replace('_', '-');
-      const tw = availableVoices.find((v) => norm(v.lang) === 'zh-tw') || availableVoices.find((v) => norm(v.lang).startsWith('zh-tw'));
-      const fallback = availableVoices.find((v) => norm(v.lang).startsWith('zh-hk')) || availableVoices.find((v) => norm(v.lang).startsWith('zh'));
-      twVoiceStatus = {
-        supported: true,
-        hasTW: Boolean(tw),
-        activeVoiceName: tw ? `${tw.name} (${tw.lang})` : fallback ? `Cadangan: ${fallback.name} (${fallback.lang})` : 'Default sistem (zh-TW)'
-      };
-    }
-
-    if ('speechSynthesis' in window) {
-      refreshVoices();
-      window.speechSynthesis.onvoiceschanged = () => {
-        refreshVoices();
-        if (activeTab === 'settings' && !quizSession) render();
-      };
-    }
-
-    function speakTW(text, rate = 0.95) {
-      try {
-        if (!('speechSynthesis' in window)) {
-          showToast(isInsideSandboxIframe()
-            ? 'Audio dibatasi di Preview. Buka file index.html di Chrome agar suara aktif.'
-            : 'Browser tidak mendukung pemutaran suara.');
+      window.addEventListener("error", function (event) {
+        var target = event.target;
+        if (target && target !== window && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
+          var src = target.getAttribute("src") || target.getAttribute("href") || "";
+          if (src && src.indexOf("./") === 0) {
+            if (window.GUOYUGO_MISSING_FILES.indexOf(src) === -1) {
+              window.GUOYUGO_MISSING_FILES.push(src);
+            }
+            window.guoyugoLog(
+              "File Gagal Dimuat",
+              src,
+              "Pastikan nama file persis (huruf kecil-besar) & sejajar dengan index.html"
+            );
+          }
           return;
         }
-        window.speechSynthesis.cancel();
-        const voices = window.speechSynthesis.getVoices();
-        if (voices.length) availableVoices = voices;
-        const norm = (l) => (l || '').toLowerCase().replace('_', '-');
-        const picked =
-          availableVoices.find((v) => norm(v.lang) === 'zh-tw') ||
-          availableVoices.find((v) => norm(v.lang).startsWith('zh-tw')) ||
-          availableVoices.find((v) => norm(v.lang).startsWith('zh-hk')) ||
-          availableVoices.find((v) => norm(v.lang).startsWith('zh'));
-
-        const utter = new SpeechSynthesisUtterance(text);
-        if (picked) utter.voice = picked;
-        utter.lang = 'zh-TW';
-        utter.rate = rate;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        logRuntimeError('SpeechSynthesis', e.message);
-      }
-    }
-
-    // =========================================================================
-    // 3. STATE GLOBAL & RENDERER RUBY PINYIN + ZHUYIN (ALA DUOLINGO)
-    // =========================================================================
-    let appState = loadState();
-    let activeTab = 'learn';
-    let dictSearch = '';
-    let dictFilter = 'all';
-    let quizSession = null;
-
-    function getAllItems() {
-      return [...CURRICULUM_DATA, ...(appState.customItems || [])];
-    }
-
-    function getSrsStats() {
-      const now = Date.now();
-      const all = getAllItems();
-      const learned = all.filter((it) => Boolean(appState.srs[it.id]));
-      const due = learned.filter((it) => {
-        const rec = appState.srs[it.id];
-        return rec && (rec.nextReviewAt <= now || rec.box === 1);
-      });
-      return { learned, due };
-    }
-
-    // Render frasa lengkap: Pinyin kecil di atas Hanzi, Zhuyin sejajar di bawah Hanzi
-    function renderPhraseHTML(item, { size = 'lg', center = false, underline = false, compact = false } = {}) {
-      const { showPinyin, showZhuyin, toneColors } = appState.settings;
-      const chars = Array.from(item.traditional || '');
-      const pyArr = item.pinyinChars || [];
-      const zyArr = item.zhuyin || [];
-
-      const sz = {
-        xs: { p: 'text-[10px]', h: 'text-base', z: 'text-[9px]' },
-        sm: { p: 'text-[11px]', h: 'text-lg', z: 'text-[10px]' },
-        md: { p: 'text-xs', h: 'text-2xl', z: 'text-[11px]' },
-        lg: { p: 'text-xs sm:text-sm', h: 'text-3xl sm:text-4xl', z: 'text-xs sm:text-sm' }
-      }[size] || { p: 'text-xs', h: 'text-2xl', z: 'text-[11px]' };
-
-      const charHtml = chars.map((ch, idx) => {
-        const isPunct = PUNCT_REGEX.test(ch);
-        const py = isPunct ? '' : (pyArr[idx] || CHAR_LOOKUP[ch]?.py || '');
-        const zy = isPunct ? '' : (zyArr[idx] || CHAR_LOOKUP[ch]?.zy || '');
-        const tone = getToneFromZhuyin(zy);
-        const colorCls = toneColors ? TONE_COLORS[tone] : 'text-slate-800';
-        const subColorCls = toneColors ? colorCls : 'text-slate-500';
-
-        return `
-          <span class="inline-flex flex-col items-center leading-none ${compact ? 'mx-[1px]' : 'mx-0.5'}">
-            ${showPinyin ? `<span class="${sz.p} font-semibold tracking-tight mb-0.5 min-h-[14px] flex items-center text-slate-500">${escapeHtml(py)}</span>` : ''}
-            <span class="${sz.h} font-tc font-bold leading-none ${colorCls} ${underline && !isPunct ? 'duo-underline' : ''}">${escapeHtml(ch)}</span>
-            ${showZhuyin && !compact ? `<span class="${sz.z} font-medium mt-1 min-h-[14px] flex items-center ${subColorCls}">${escapeHtml(zy)}</span>` : ''}
-          </span>`;
-      }).join('');
-
-      return `
-        <div class="inline-flex flex-wrap items-end gap-y-2 ${center ? 'justify-center' : 'justify-start'}">
-          ${charHtml}
-        </div>`;
-    }
-
-    // Render keping kata (Word Bank / Distractor) dengan Pinyin kecil di atas tiap karakter
-    function renderTokenHTML(text, size = 'xs') {
-      const { showPinyin, toneColors } = appState.settings;
-      const chars = Array.from(text || '');
-      const pySize = size === 'xs' ? 'text-[10px]' : 'text-[11px]';
-      const hSize = size === 'xs' ? 'text-base sm:text-lg' : 'text-lg';
-
-      return `<span class="inline-flex items-end gap-x-0.5">${chars.map((ch) => {
-        const info = CHAR_LOOKUP[ch] || { py: '', zy: '' };
-        const tone = getToneFromZhuyin(info.zy);
-        const colorCls = toneColors && info.zy ? TONE_COLORS[tone] : 'text-slate-800';
-        return `
-          <span class="inline-flex flex-col items-center leading-none">
-            ${showPinyin ? `<span class="${pySize} font-semibold text-slate-500 mb-0.5 min-h-[12px]">${escapeHtml(info.py)}</span>` : ''}
-            <span class="${hSize} font-tc font-extrabold leading-none ${colorCls}">${escapeHtml(ch)}</span>
-          </span>`;
-      }).join('')}</span>`;
-    }
-
-    // =========================================================================
-    // 4. GENERATOR SOAL KUIS (4 TIPE + RETRY QUEUE, TANPA NYAWA)
-    // =========================================================================
-    function buildQuestions(targetItems) {
-      const all = getAllItems();
-      const pool = shuffle(targetItems);
-      const qs = [];
-
-      pool.slice(0, Math.min(3, pool.length)).forEach((item, idx) => {
-        const dist = shuffle(all.filter((x) => x.id !== item.id)).slice(0, 3);
-        qs.push({
-          qId: `mc_zh_${item.id}_${idx}`,
-          type: 'mc_zh_to_id',
-          item,
-          options: shuffle([item, ...dist]).map((o) => ({ id: o.id, label: o.meaning_id })),
-          correctId: item.id
-        });
-      });
-
-      const slice2 = pool.length >= 5 ? pool.slice(3, 5) : pool.slice(0, Math.min(2, pool.length));
-      slice2.forEach((item, idx) => {
-        const dist = shuffle(all.filter((x) => x.id !== item.id)).slice(0, 3);
-        qs.push({
-          qId: `mc_id_${item.id}_${idx}`,
-          type: 'mc_id_to_zh',
-          item,
-          options: shuffle([item, ...dist]).map((o) => ({ id: o.id, item: o })),
-          correctId: item.id
-        });
-      });
-
-      const wbPool = shuffle(pool.filter((x) => x.tokens && x.tokens.length >= 2)).slice(0, 2);
-      wbPool.forEach((item, idx) => {
-        const raw = [...item.tokens, ...(item.distractors || []).slice(0, 3)];
-        qs.push({
-          qId: `wb_${item.id}_${idx}`,
-          type: 'word_bank',
-          item,
-          chips: shuffle(raw.map((text, ci) => ({ chipId: `chip_${idx}_${ci}`, text })))
-        });
-      });
-
-      const matchItems = shuffle(pool).slice(0, Math.min(4, pool.length));
-      if (matchItems.length >= 2) {
-        qs.push({
-          qId: `match_${Date.now()}`,
-          type: 'matching',
-          item: matchItems[0],
-          pairs: matchItems,
-          leftOrder: shuffle(matchItems),
-          rightOrder: shuffle(matchItems)
-        });
-      }
-
-      const tItem = pool[pool.length - 1] || pool[0];
-      if (tItem) {
-        qs.push({
-          qId: `type_${tItem.id}`,
-          type: 'typing',
-          item: tItem
-        });
-      }
-
-      return shuffle(qs);
-    }
-
-    function startQuiz(mode, items, meta = {}) {
-      if (!items || items.length === 0) {
-        showToast('Belum ada kosakata untuk dilatih.');
-        return;
-      }
-      const queue = buildQuestions(items);
-      quizSession = {
-        mode, meta, queue,
-        currentIndex: 0,
-        initialTotal: queue.length,
-        correctCount: 0,
-        firstAttemptCorrect: 0,
-        results: {},
-        completed: false,
-        selectedOptId: null,
-        wbSelected: [],
-        typingInput: '',
-        showHint: false,
-        matchLeftSel: null,
-        matchRightSel: null,
-        matchedIds: [],
-        shakeMatch: false,
-        feedback: null
-      };
-      render();
-      const firstQ = quizSession.queue[0];
-      if (firstQ && firstQ.type === 'mc_zh_to_id') {
-        setTimeout(() => speakTW(firstQ.item.traditional, 0.95), 250);
-      }
-    }
-
-    function resetQuestionLocalState() {
-      quizSession.selectedOptId = null;
-      quizSession.wbSelected = [];
-      quizSession.typingInput = '';
-      quizSession.showHint = false;
-      quizSession.matchLeftSel = null;
-      quizSession.matchRightSel = null;
-      quizSession.matchedIds = [];
-      quizSession.shakeMatch = false;
-      quizSession.feedback = null;
-    }
-
-    function checkCurrentAnswer() {
-      const q = quizSession.queue[quizSession.currentIndex];
-      if (!q || quizSession.feedback) return;
-
-      let isCorrect = false;
-      if (q.type === 'mc_zh_to_id') {
-        isCorrect = quizSession.selectedOptId === q.correctId;
-      } else if (q.type === 'mc_id_to_zh') {
-        isCorrect = quizSession.selectedOptId === q.correctId;
-      } else if (q.type === 'word_bank') {
-        const joined = quizSession.wbSelected.map((c) => c.text).join('');
-        isCorrect = normalizeHanzi(joined) === normalizeHanzi(q.item.traditional);
-      } else if (q.type === 'typing') {
-        isCorrect = normalizeHanzi(quizSession.typingInput) === normalizeHanzi(q.item.traditional);
-      }
-
-      playSfx(isCorrect ? 'correct' : 'wrong');
-      quizSession.feedback = {
-        isCorrect,
-        item: q.item,
-        showMeaning: q.type === 'mc_zh_to_id',
-        note: q.item.taiwan_note
-      };
-      render();
-    }
-
-    function handleMatchTap(side, id, textForAudio) {
-      if (!quizSession || quizSession.feedback) return;
-      if (quizSession.matchedIds.includes(id)) return;
-
-      if (side === 'left') {
-        quizSession.matchLeftSel = id;
-        if (textForAudio) speakTW(textForAudio, 0.95);
-      } else {
-        quizSession.matchRightSel = id;
-      }
-
-      if (quizSession.matchLeftSel && quizSession.matchRightSel) {
-        if (quizSession.matchLeftSel === quizSession.matchRightSel) {
-          playSfx('correct');
-          quizSession.matchedIds.push(id);
-          quizSession.matchLeftSel = null;
-          quizSession.matchRightSel = null;
-
-          const q = quizSession.queue[quizSession.currentIndex];
-          if (quizSession.matchedIds.length === q.pairs.length) {
-            q.pairs.forEach((p) => {
-              if (!quizSession.results[p.id]) quizSession.results[p.id] = { hadWrong: false };
-            });
-            quizSession.feedback = {
-              isCorrect: true,
-              item: q.item,
-              showMeaning: false,
-              note: 'Hebat! Semua frasa Mandarin Taiwan berhasil dicocokkan dengan tepat.'
-            };
-          }
-          render();
-        } else {
-          playSfx('wrong');
-          quizSession.shakeMatch = true;
-          render();
-          setTimeout(() => {
-            if (!quizSession) return;
-            quizSession.shakeMatch = false;
-            quizSession.matchLeftSel = null;
-            quizSession.matchRightSel = null;
-            render();
-          }, 420);
-        }
-      } else {
-        render();
-      }
-    }
-
-    function nextQuestion() {
-      const q = quizSession.queue[quizSession.currentIndex];
-      const isCorrect = quizSession.feedback ? quizSession.feedback.isCorrect : true;
-      const itemId = q.item.id;
-
-      if (isCorrect) {
-        quizSession.correctCount += 1;
-        if (!q.isRetry) quizSession.firstAttemptCorrect += 1;
-        if (!quizSession.results[itemId]) quizSession.results[itemId] = { hadWrong: false };
-      } else {
-        quizSession.results[itemId] = { hadWrong: true };
-        quizSession.queue.push({
-          ...q,
-          qId: `${q.qId}_retry_${Date.now()}`,
-          isRetry: true
-        });
-      }
-
-      quizSession.currentIndex += 1;
-      if (quizSession.currentIndex >= quizSession.queue.length) {
-        completeSession();
-      } else {
-        resetQuestionLocalState();
-        render();
-        const nextQ = quizSession.queue[quizSession.currentIndex];
-        if (nextQ && nextQ.type === 'mc_zh_to_id') {
-          setTimeout(() => speakTW(nextQ.item.traditional, 0.95), 200);
-        }
-      }
-    }
-
-    function completeSession() {
-      const now = Date.now();
-      const accuracy = Math.round((quizSession.firstAttemptCorrect / Math.max(1, quizSession.initialTotal)) * 100);
-
-      appState.completedSessions = (appState.completedSessions || 0) + 1;
-      if (quizSession.mode === 'lesson' && quizSession.meta.lessonKey) {
-        if (!appState.completedLessons.includes(quizSession.meta.lessonKey)) {
-          appState.completedLessons.push(quizSession.meta.lessonKey);
-        }
-      }
-
-      Object.entries(quizSession.results).forEach(([id, res]) => {
-        const cur = appState.srs[id] || { box: 1, nextReviewAt: now, wrongCount: 0 };
-        if (res.hadWrong) {
-          appState.srs[id] = { box: 1, nextReviewAt: now + LEITNER_MS[1], wrongCount: (cur.wrongCount || 0) + 1 };
-        } else {
-          const nextBox = Math.min(5, (cur.box || 1) + 1);
-          appState.srs[id] = { box: nextBox, nextReviewAt: now + LEITNER_MS[nextBox], wrongCount: cur.wrongCount || 0 };
-        }
-      });
-
-      saveState();
-      playSfx('complete');
-      quizSession.completed = true;
-      quizSession.accuracy = accuracy;
-      render();
-    }
-
-    // =========================================================================
-    // 5. FITUR PERBAIKI MANDIRI & DIAGNOSTIK (🔧)
-    // =========================================================================
-    let lastRepairResults = [];
-
-    window.openDebugModal = () => {
-      refreshVoices();
-      const inSandbox = isInsideSandboxIframe();
-      const totalPhrases = getAllItems().length;
-
-      document.getElementById('modal-root').innerHTML = `
-        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto animate-pop">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-xl">🔧</span>
-                <h3 class="text-lg font-black text-slate-800">Perbaiki Mandiri & Diagnostik</h3>
-              </div>
-              <button onclick="closeModal()" class="p-2 text-slate-400 hover:bg-slate-100 rounded-xl font-black">✕</button>
-            </div>
-
-            <!-- Status Lingkungan -->
-            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-2 text-xs sm:text-sm">
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500 font-semibold">Lingkungan:</span>
-                <span class="font-extrabold ${inSandbox ? 'text-amber-600' : 'text-emerald-600'}">${inSandbox ? 'Preview / Iframe Sandbox' : 'Browser Langsung'}</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500 font-semibold">Suara (zh-TW):</span>
-                <span class="font-bold text-slate-700 text-right">${escapeHtml(twVoiceStatus.activeVoiceName)}</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500 font-semibold">Frasa Siap:</span>
-                <span class="font-extrabold text-slate-800">${totalPhrases} frasa (${appState.customItems.length} kustom)</span>
-              </div>
-              <div class="flex justify-between gap-2">
-                <span class="text-slate-500 font-semibold">Catatan Error Runtime:</span>
-                <span class="font-extrabold ${runtimeErrorLogs.length ? 'text-rose-600' : 'text-emerald-600'}">${runtimeErrorLogs.length} error</span>
-              </div>
-              ${inSandbox ? `
-                <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-2 leading-relaxed">
-                  <strong>Info Preview:</strong> Ruang Preview membatasi akses suara HP. Setelah file <code>index.html</code> diunggah dan dibuka lewat <strong>Google Chrome</strong>, suara Tionghoa (Taiwan) akan langsung aktif penuh.
-                </p>` : ''}
-            </div>
-
-            <!-- Tombol Perbaikan Otomatis -->
-            <button onclick="runSelfHeal()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-3.5 px-4 rounded-2xl border-b-4 border-emerald-700 active:translate-y-0.5 min-h-[48px]">
-              ⚡ Jalankan Perbaikan Otomatis
-            </button>
-
-            ${lastRepairResults.length ? `
-              <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 space-y-1.5 text-xs text-emerald-900">
-                <div class="font-extrabold text-emerald-800">Hasil Perbaikan Terakhir:</div>
-                ${lastRepairResults.map((r) => `<div>✓ ${escapeHtml(r)}</div>`).join('')}
-              </div>` : ''}
-
-            <!-- Log Error Runtime -->
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Log Error Runtime</span>
-                <button onclick="copyDiagnosticReport()" class="text-xs font-extrabold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-1.5 rounded-xl">
-                  📋 Salin Laporan
-                </button>
-              </div>
-              <div class="bg-slate-900 text-slate-200 rounded-2xl p-3 text-[11px] font-mono max-h-32 overflow-y-auto space-y-1">
-                ${runtimeErrorLogs.length === 0
-                  ? '<div class="text-emerald-400">Tidak ada error runtime yang tercatat. Aplikasi berjalan mulus!</div>'
-                  : runtimeErrorLogs.map((e) => `<div>[${escapeHtml(e.time)}] ${escapeHtml(e.source)}: ${escapeHtml(e.message)} ${escapeHtml(e.detail)}</div>`).join('')}
-              </div>
-            </div>
-          </div>
-        </div>`;
-    };
-
-    window.runSelfHeal = () => {
-      const results = [];
-      // 1. Reset paksa speechSynthesis & pindai ulang suara zh-TW
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          refreshVoices();
-          results.push(`Antrean suara direset & dipindai ulang (${twVoiceStatus.activeVoiceName}).`);
-        } else {
-          results.push('TTS tidak tersedia di Preview (akan aktif di Chrome).');
-        }
-      } catch {
-        results.push('Gagal mereset TTS.');
-      }
-
-      // 2. Bangun ulang AudioContext
-      try {
-        if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
-          sharedAudioCtx.close().catch(() => {});
-        }
-        sharedAudioCtx = null;
-        getAudioCtx();
-        results.push('AudioContext efek suara berhasil dibangun ulang.');
-      } catch {
-        results.push('AudioContext siap digunakan saat interaksi berikutnya.');
-      }
-
-      // 3. Sanitasi localStorage tanpa menghapus progres valid
-      try {
-        appState = sanitizeImportedState(appState);
-        saveState();
-        results.push(`Data penyimpanan diverifikasi & disanitasi (${appState.completedLessons.length} lesson, ${Object.keys(appState.srs).length} SRS aman).`);
-      } catch (e) {
-        logRuntimeError('SelfHeal Storage', e.message);
-      }
-
-      // 4. Unstuck kuis jika sedang di tengah sesi
-      if (quizSession && !quizSession.completed) {
-        quizSession.shakeMatch = false;
-        quizSession.matchLeftSel = null;
-        quizSession.matchRightSel = null;
-        if (!quizSession.feedback) {
-          quizSession.selectedOptId = null;
-        }
-        results.push('Status soal kuis aktif disegarkan tanpa mengulang sesi.');
-      }
-
-      lastRepairResults = results;
-      render();
-      openDebugModal();
-      showToast('Perbaikan otomatis selesai!');
-    };
-
-    window.copyDiagnosticReport = () => {
-      const report = [
-        '=== LAPORAN DIAGNOSTIK GUOYUGO ===',
-        `Waktu: ${new Date().toISOString()}`,
-        `Lingkungan: ${isInsideSandboxIframe() ? 'Preview/Iframe' : 'Browser Langsung'}`,
-        `UserAgent: ${navigator.userAgent}`,
-        `TTS: ${twVoiceStatus.activeVoiceName}`,
-        `Progres: ${appState.completedLessons.length} lesson, ${Object.keys(appState.srs).length} SRS, ${appState.customItems.length} kustom`,
-        `Error (${runtimeErrorLogs.length}):`,
-        ...(runtimeErrorLogs.length
-          ? runtimeErrorLogs.map((e) => `- [${e.time}] ${e.source}: ${e.message} ${e.detail}`)
-          : ['- Tidak ada error'])
-      ].join('\n');
-
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = report;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('Laporan diagnostik berhasil disalin!');
-      } catch {
-        showToast('Gagal menyalin laporan.');
-      }
-    };
-
-    // =========================================================================
-    // 6. RENDERERS TAMPILAN UTAMA (4 TAB + QUIZ)
-    // =========================================================================
-    function renderQuizView() {
-      const s = quizSession;
-      const pyOn = appState.settings.showPinyin;
-
-      if (s.completed) {
-        const practiced = getAllItems().filter((it) => s.results[it.id]);
-        const totalSrsCount = Object.keys(appState.srs).length;
-        return `
-          <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-3xl border-2 border-slate-200 max-w-lg w-full p-6 sm:p-8 text-center space-y-6 shadow-lg animate-pop">
-              <div class="w-20 h-20 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-4xl">🎉</div>
-              <div>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-800">Latihan Selesai! 太棒了!</h2>
-                <p class="text-sm text-slate-500 mt-1">${escapeHtml(s.meta.title || 'Latihan Mandarin Taiwan')}</p>
-              </div>
-              <div class="grid grid-cols-3 gap-3">
-                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
-                  <div class="text-xs font-bold text-emerald-600">Akurasi</div>
-                  <div class="text-xl font-black text-emerald-700 mt-0.5">${s.accuracy}%</div>
-                </div>
-                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
-                  <div class="text-xs font-bold text-sky-600">Frasa Dilatih</div>
-                  <div class="text-xl font-black text-sky-700 mt-0.5">${practiced.length}</div>
-                </div>
-                <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3">
-                  <div class="text-xs font-bold text-purple-600">Total SRS</div>
-                  <div class="text-xl font-black text-purple-700 mt-0.5">${totalSrsCount}</div>
-                </div>
-              </div>
-              ${practiced.length ? `
-                <div class="text-left bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5 max-h-56 overflow-y-auto">
-                  <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Status Kotak Leitner (${practiced.length} frasa)</div>
-                  ${practiced.map((it) => {
-                    const box = appState.srs[it.id]?.box || 1;
-                    const hadWrong = s.results[it.id]?.hadWrong;
-                    return `
-                      <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
-                        <div class="min-w-0">
-                          <div>${renderPhraseHTML(it, { size: 'xs', compact: true })}</div>
-                          <span class="text-slate-500 text-xs block truncate mt-0.5">${escapeHtml(it.meaning_id)}</span>
-                        </div>
-                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-full shrink-0 ${hadWrong ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">Kotak ${box}/5</span>
-                      </div>`;
-                  }).join('')}
-                </div>` : ''}
-              <button onclick="exitQuiz()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl border-b-4 border-emerald-700 active:translate-y-0.5 min-h-[52px]">
-                Kembali ke Peta Belajar
-              </button>
-            </div>
-          </div>`;
-      }
-
-      const q = s.queue[s.currentIndex];
-      const pct = Math.min(100, Math.round((s.correctCount / Math.max(1, s.initialTotal)) * 100));
-      const canCheck =
-        (q.type === 'mc_zh_to_id' && s.selectedOptId !== null) ||
-        (q.type === 'mc_id_to_zh' && s.selectedOptId !== null) ||
-        (q.type === 'word_bank' && s.wbSelected.length > 0) ||
-        (q.type === 'typing' && s.typingInput.trim().length > 0);
-
-      let bodyHtml = '';
-
-      if (q.type === 'mc_zh_to_id') {
-        bodyHtml = `
-          <h2 class="text-lg sm:text-xl font-black text-slate-800">Apa arti frasa Mandarin Taiwan ini?</h2>
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 flex flex-col items-center gap-4">
-            ${renderPhraseHTML(q.item, { size: 'lg', center: true, underline: true })}
-            <div class="flex items-center gap-2">
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.95)" class="px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border-2 border-sky-200 font-bold text-sm min-h-[44px]">🔊 Normal</button>
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.65)" class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 border-2 border-amber-200 font-bold text-sm min-h-[44px]">🐢 Lambat</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 gap-3">
-            ${q.options.map((o) => `
-              <button ${s.feedback ? 'disabled' : ''} onclick="selectOption('${o.id}')" class="w-full text-left p-4 rounded-2xl border-2 font-bold text-base transition-all min-h-[56px] ${s.selectedOptId === o.id ? 'bg-sky-50 border-sky-500 text-sky-800 shadow-sm' : 'bg-white border-slate-200 border-b-4 text-slate-700 hover:bg-slate-50'}">
-                ${escapeHtml(o.label)}
-              </button>`).join('')}
-          </div>`;
-      } else if (q.type === 'mc_id_to_zh') {
-        bodyHtml = `
-          <h2 class="text-lg sm:text-xl font-black text-slate-800">Pilih terjemahan Mandarin Taiwan yang tepat:</h2>
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 text-center">
-            <p class="text-xl sm:text-2xl font-black text-slate-800">"${escapeHtml(q.item.meaning_id)}"</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${q.options.map((o) => `
-              <button ${s.feedback ? 'disabled' : ''} onclick="selectOption('${o.id}', '${escapeHtml(o.item.traditional)}')" class="p-4 rounded-2xl border-2 flex items-center justify-center transition-all min-h-[82px] ${s.selectedOptId === o.id ? 'bg-sky-50 border-sky-500 shadow-sm' : 'bg-white border-slate-200 border-b-4 hover:bg-slate-50'}">
-                ${renderPhraseHTML(o.item, { size: 'md', center: true })}
-              </button>`).join('')}
-          </div>`;
-      } else if (q.type === 'word_bank') {
-        bodyHtml = `
-          <h2 class="text-lg sm:text-xl font-black text-slate-800">Susun kalimat Mandarin Taiwan berikut:</h2>
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 flex items-center justify-between gap-3">
-            <p class="text-lg sm:text-xl font-extrabold text-slate-800">"${escapeHtml(q.item.meaning_id)}"</p>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.95)" class="p-2.5 rounded-xl bg-sky-50 text-sky-600 border border-sky-200 min-w-[44px] min-h-[44px]" title="Normal">🔊</button>
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.65)" class="p-2.5 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 min-w-[44px] min-h-[44px]" title="Lambat">🐢</button>
-            </div>
-          </div>
-          <div class="min-h-[88px] bg-slate-100 rounded-2xl border-2 border-dashed border-slate-300 p-3 flex flex-wrap gap-2 items-center">
-            ${s.wbSelected.length === 0
-              ? '<span class="text-sm text-slate-400 font-medium px-2">Ketuk potongan kata di bawah...</span>'
-              : s.wbSelected.map((c) => `
-                <button ${s.feedback ? 'disabled' : ''} onclick="removeWbChip('${c.chipId}')" class="px-3.5 py-2 rounded-xl bg-white border-2 border-sky-400 border-b-4 min-h-[48px]">${renderTokenHTML(c.text, 'xs')}</button>`).join('')}
-          </div>
-          <div class="flex flex-wrap gap-2.5 justify-center pt-2">
-            ${q.chips.map((c) => {
-              const used = s.wbSelected.some((x) => x.chipId === c.chipId);
-              return `<button ${used || s.feedback ? 'disabled' : ''} onclick="addWbChip('${c.chipId}')" class="px-3.5 py-2 rounded-xl border-2 min-h-[52px] transition-all ${used ? 'bg-slate-200 border-slate-200 opacity-0 pointer-events-none' : 'bg-white border-slate-200 border-b-4 hover:bg-slate-50 active:translate-y-0.5'}">${renderTokenHTML(c.text, 'xs')}</button>`;
-            }).join('')}
-          </div>`;
-      } else if (q.type === 'matching') {
-        bodyHtml = `
-          <h2 class="text-lg sm:text-xl font-black text-slate-800">Cocokkan pasangan Mandarin Taiwan & artinya:</h2>
-          <div class="grid grid-cols-2 gap-3 sm:gap-4 ${s.shakeMatch ? 'animate-shake' : ''}">
-            <div class="space-y-3">
-              ${q.leftOrder.map((it) => {
-                const matched = s.matchedIds.includes(it.id);
-                const sel = s.matchLeftSel === it.id;
-                return `<button ${matched ? 'disabled' : ''} onclick="handleMatchTap('left', '${it.id}', '${escapeHtml(it.traditional)}')" class="w-full p-3 rounded-2xl border-2 min-h-[68px] flex items-center justify-center transition-all ${matched ? 'bg-emerald-50 border-emerald-300 opacity-50' : sel ? (s.shakeMatch ? 'bg-rose-50 border-rose-500' : 'bg-sky-50 border-sky-500') : 'bg-white border-slate-200 border-b-4 hover:bg-slate-50'}">${renderPhraseHTML(it, { size: 'xs', center: true, compact: true })}</button>`;
-              }).join('')}
-            </div>
-            <div class="space-y-3">
-              ${q.rightOrder.map((it) => {
-                const matched = s.matchedIds.includes(it.id);
-                const sel = s.matchRightSel === it.id;
-                return `<button ${matched ? 'disabled' : ''} onclick="handleMatchTap('right', '${it.id}')" class="w-full p-3 rounded-2xl border-2 font-bold text-xs sm:text-sm min-h-[68px] transition-all ${matched ? 'bg-emerald-50 border-emerald-300 text-emerald-500 opacity-50' : sel ? (s.shakeMatch ? 'bg-rose-50 border-rose-500 text-rose-700' : 'bg-sky-50 border-sky-500 text-sky-800') : 'bg-white border-slate-200 border-b-4 text-slate-700 hover:bg-slate-50'}">${escapeHtml(it.meaning_id)}</button>`;
-              }).join('')}
-            </div>
-          </div>`;
-      } else if (q.type === 'typing') {
-        const hintZy = (q.item.zhuyin || []).filter(Boolean).join('  ');
-        const hintPy = (q.item.pinyinChars || []).filter(Boolean).join(' ');
-        bodyHtml = `
-          <h2 class="text-lg sm:text-xl font-black text-slate-800">Ketik dalam Aksara Tradisional Taiwan:</h2>
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-4 text-center">
-            <p class="text-xl sm:text-2xl font-black text-slate-800">"${escapeHtml(q.item.meaning_id)}"</p>
-            <div class="flex flex-wrap items-center justify-center gap-2">
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.95)" class="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-sm font-bold min-h-[44px]">🔊 Normal</button>
-              <button onclick="speakTW('${escapeHtml(q.item.traditional)}', 0.65)" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-sm font-bold min-h-[44px]">🐢 Lambat</button>
-              <button onclick="toggleHint()" class="px-3.5 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-sm font-bold min-h-[44px]">💡 ${s.showHint ? 'Sembunyikan' : 'Petunjuk'} Baca</button>
-            </div>
-            ${s.showHint ? `
-              <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 text-purple-800 space-y-1">
-                ${hintPy ? `<div class="font-bold text-sm">${escapeHtml(hintPy)}</div>` : ''}
-                ${hintZy ? `<div class="font-tc font-bold text-base tracking-wider">${escapeHtml(hintZy)}</div>` : ''}
-              </div>` : ''}
-          </div>
-          <input id="typing-box" type="text" ${s.feedback ? 'disabled' : ''} value="${escapeHtml(s.typingInput)}" oninput="onTypingChange(this.value)" onkeydown="if(event.key==='Enter' && !quizSession.feedback && this.value.trim()) checkCurrentAnswer()" placeholder="Ketik dengan keyboard Bopomofo / Tradisional..." class="w-full px-5 py-4 rounded-2xl border-2 border-slate-300 bg-white focus:border-emerald-500 focus:outline-none font-tc text-xl font-bold text-center" />`;
-      }
-
-      return `
-        <div class="min-h-screen bg-slate-50 flex flex-col">
-          <!-- Header Kuis: Tutup, Progress Bar, Toggle Pinyin, ∞, Debug 🔧 -->
-          <header class="bg-white border-b border-slate-200 px-3 sm:px-4 py-3 sticky top-0 z-20">
-            <div class="max-w-2xl mx-auto flex items-center gap-2 sm:gap-3">
-              <button onclick="exitQuiz()" class="p-2 text-slate-400 hover:bg-slate-100 rounded-xl min-w-[40px] min-h-[40px] font-black text-lg" aria-label="Tutup sesi">✕</button>
-              <div class="flex-1 h-3.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 transition-all duration-300 rounded-full" style="width:${Math.max(4, pct)}%"></div>
-              </div>
-              <button onclick="quickTogglePinyin()" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all shrink-0 min-h-[38px] ${pyOn ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Tampilkan/Sembunyikan Pinyin Kecil">
-                Pinyin: ${pyOn ? 'ON' : 'OFF'}
-              </button>
-              <span class="text-sm font-black text-sky-600 bg-sky-50 border border-sky-200 px-2.5 py-1.5 rounded-xl shrink-0" title="Latihan Tanpa Batas">∞</span>
-              <button onclick="openDebugModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 min-w-[38px] min-h-[38px] text-sm shrink-0" title="Perbaiki Mandiri & Diagnostik">🔧</button>
-            </div>
-          </header>
-
-          <main class="flex-1 px-4 py-6 max-w-2xl w-full mx-auto pb-44 space-y-5">
-            ${q.isRetry ? `<div class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full">🔄 Ulangi Soal Salah</div>` : ''}
-            ${bodyHtml}
-          </main>
-
-          <footer class="fixed bottom-0 left-0 right-0 z-30 border-t-2 px-4 py-4 safe-bottom ${s.feedback ? (s.feedback.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200') : 'bg-white border-slate-200'}">
-            <div class="max-w-2xl mx-auto">
-              ${!s.feedback ? (
-                q.type !== 'matching'
-                  ? `<button id="btn-check" ${canCheck ? '' : 'disabled'} onclick="checkCurrentAnswer()" class="w-full py-4 rounded-2xl font-extrabold text-base border-b-4 transition-all min-h-[52px] ${canCheck ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'}">Periksa Jawaban</button>`
-                  : `<div class="text-center text-sm font-bold text-slate-400 py-2">Cocokkan semua pasangan (${s.matchedIds.length}/${q.pairs.length})</div>`
-              ) : `
-                <div class="space-y-3 animate-pop">
-                  <div class="flex items-start gap-3">
-                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 text-white font-black text-lg ${s.feedback.isCorrect ? 'bg-emerald-500' : 'bg-rose-500'}">${s.feedback.isCorrect ? '✓' : '✕'}</div>
-                    <div class="flex-1 min-w-0">
-                      <h3 class="font-black text-lg ${s.feedback.isCorrect ? 'text-emerald-800' : 'text-rose-800'}">${s.feedback.isCorrect ? 'Benar! 很棒！' : 'Belum tepat, akan diulang di akhir sesi!'}</h3>
-                      ${!s.feedback.isCorrect ? `
-                        <div class="mt-1">
-                          <span class="text-xs font-extrabold text-rose-700 block">Jawaban benar:</span>
-                          ${s.feedback.showMeaning
-                            ? `<span class="text-sm font-extrabold text-rose-800">${escapeHtml(s.feedback.item.meaning_id)}</span>`
-                            : `<div class="mt-1">${renderPhraseHTML(s.feedback.item, { size: 'sm', compact: true })}</div>`}
-                        </div>` : ''}
-                      <p class="text-xs sm:text-sm text-slate-700 mt-1.5 leading-relaxed"><strong>Catatan Taiwan:</strong> ${escapeHtml(s.feedback.note)}</p>
-                    </div>
-                  </div>
-                  <button onclick="nextQuestion()" class="w-full py-3.5 rounded-2xl font-extrabold text-base text-white border-b-4 active:translate-y-0.5 min-h-[48px] ${s.feedback.isCorrect ? 'bg-emerald-500 hover:bg-emerald-600 border-emerald-700' : 'bg-rose-500 hover:bg-rose-600 border-rose-700'}">Lanjut</button>
-                </div>`}
-            </div>
-          </footer>
-        </div>`;
-    }
-
-    function renderLearnTab() {
-      const totalLessons = 6;
-      const doneLessons = appState.completedLessons.length;
-      const lessonPct = Math.round((doneLessons / totalLessons) * 100);
-      const learnedCount = Object.keys(appState.srs).length;
-      const totalBuiltin = CURRICULUM_DATA.length;
-      const srsPct = Math.min(100, Math.round((learnedCount / totalBuiltin) * 100));
-
-      return `
-        <div class="space-y-7">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-white rounded-3xl border-2 border-slate-200 p-4">
-              <div class="flex justify-between text-xs font-extrabold text-slate-500 mb-1.5">
-                <span>Lesson Selesai</span>
-                <span class="text-emerald-600">${doneLessons}/${totalLessons}</span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full transition-all" style="width:${lessonPct}%"></div>
-              </div>
-            </div>
-            <div class="bg-white rounded-3xl border-2 border-slate-200 p-4">
-              <div class="flex justify-between text-xs font-extrabold text-slate-500 mb-1.5">
-                <span>Frasa SRS</span>
-                <span class="text-sky-600">${learnedCount}/${totalBuiltin}</span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-sky-500 rounded-full transition-all" style="width:${srsPct}%"></div>
-              </div>
-            </div>
-            <div class="bg-white rounded-3xl border-2 border-slate-200 p-4 flex items-center justify-between">
-              <div>
-                <div class="text-xs font-extrabold text-slate-500">Latihan Bebas</div>
-                <div class="text-lg font-black text-slate-800 mt-0.5">${appState.completedSessions} Sesi</div>
-              </div>
-              <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-2xl font-black">∞</div>
-            </div>
-          </div>
-
-          ${UNITS_META.map((u) => {
-            const uItems = CURRICULUM_DATA.filter((i) => i.unit === u.unit);
-            const uLearned = uItems.filter((i) => Boolean(appState.srs[i.id])).length;
-            const uPct = Math.round((uLearned / uItems.length) * 100);
-            const bgCls = { emerald: 'bg-emerald-500 border-emerald-700', sky: 'bg-sky-500 border-sky-700', amber: 'bg-amber-500 border-amber-700' }[u.color];
-
-            return `
-              <section class="space-y-4">
-                <div class="${bgCls} text-white rounded-3xl p-5 border-b-4 shadow-sm flex items-start justify-between gap-3">
-                  <div>
-                    <h2 class="text-lg sm:text-xl font-black">${escapeHtml(u.title)}</h2>
-                    <p class="text-white/90 text-xs sm:text-sm mt-1">${escapeHtml(u.subtitle)}</p>
-                  </div>
-                  <div class="bg-white/20 px-3 py-1.5 rounded-2xl text-center shrink-0">
-                    <div class="text-[11px] font-semibold">Dipelajari</div>
-                    <div class="text-sm font-black">${uPct}%</div>
-                  </div>
-                </div>
-
-                <div class="flex flex-col items-center gap-3.5 py-1">
-                  ${u.lessons.map((l, idx) => {
-                    const key = `${u.unit}-${l.lesson}`;
-                    const done = appState.completedLessons.includes(key);
-                    const gIdx = (u.unit - 1) * 2 + (l.lesson - 1);
-                    const prevKey = gIdx === 0 ? null : `${Math.floor((gIdx - 1) / 2) + 1}-${((gIdx - 1) % 2) + 1}`;
-                    const unlocked = appState.settings.unlockAll || gIdx === 0 || done || appState.completedLessons.includes(prevKey);
-                    const offset = idx % 2 === 0 ? 'sm:-translate-x-6' : 'sm:translate-x-6';
-
-                    return `
-                      <div class="w-full max-w-md bg-white rounded-3xl border-2 p-4 transition-all ${offset} ${unlocked ? (done ? 'border-emerald-300 shadow-sm' : 'border-sky-300 shadow-md ring-4 ring-sky-50') : 'border-slate-200 opacity-70 bg-slate-50'}">
-                        <div class="flex items-center gap-3.5">
-                          <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border-b-4 text-2xl font-black ${done ? 'bg-emerald-500 border-emerald-700 text-white' : unlocked ? 'bg-sky-500 border-sky-700 text-white' : 'bg-slate-200 border-slate-300 text-slate-400'}">
-                            ${done ? '✓' : unlocked ? '★' : '🔒'}
-                          </div>
-                          <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2">
-                              <span class="text-[11px] font-extrabold uppercase text-slate-400">Lesson ${l.lesson}</span>
-                              ${done ? '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Selesai</span>' : ''}
-                            </div>
-                            <h3 class="font-extrabold text-slate-800 truncate">${escapeHtml(l.title)}</h3>
-                            <p class="text-xs text-slate-500 truncate mt-0.5 font-tc">${escapeHtml(l.desc)}</p>
-                          </div>
-                          <button ${unlocked ? '' : 'disabled'} onclick="startLesson(${u.unit}, ${l.lesson})" class="px-4 py-2.5 rounded-2xl font-extrabold text-sm min-h-[44px] shrink-0 active:translate-y-0.5 ${unlocked ? (done ? 'bg-emerald-100 text-emerald-700 border-b-2 border-emerald-300' : 'bg-emerald-500 text-white border-b-4 border-emerald-700') : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
-                            ${done ? 'Ulangi' : unlocked ? 'Mulai' : 'Terkunci'}
-                          </button>
-                        </div>
-                      </div>`;
-                  }).join('')}
-                </div>
-              </section>`;
-          }).join('')}
-        </div>`;
-    }
-
-    function renderReviewTab() {
-      const { learned, due } = getSrsStats();
-      return `
-        <div class="space-y-6">
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 space-y-5">
-            <div class="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <h2 class="text-xl font-black text-slate-800">Ulasan Cerdas (SRS Leitner 5 Kotak)</h2>
-                <p class="text-sm text-slate-500 mt-1">Kata yang pernah salah turun ke Kotak 1 agar cepat diulang. Kata yang dikuasai naik hingga Kotak 5.</p>
-              </div>
-              <div class="flex gap-2.5">
-                <div class="bg-rose-50 border border-rose-200 px-4 py-2 rounded-2xl text-center">
-                  <div class="text-xs font-bold text-rose-500">Jatuh Tempo</div>
-                  <div class="text-xl font-black text-rose-700">${due.length}</div>
-                </div>
-                <div class="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-2xl text-center">
-                  <div class="text-xs font-bold text-emerald-600">Dipelajari</div>
-                  <div class="text-xl font-black text-emerald-700">${learned.length}</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap gap-3">
-              ${due.length > 0 ? `
-                <button onclick="startSrsDue()" class="flex-1 min-w-[200px] bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-3.5 px-5 rounded-2xl border-b-4 border-rose-700 active:translate-y-0.5 min-h-[48px]">
-                  🔄 Mulai Ulasan Jatuh Tempo (${due.length})
-                </button>` : ''}
-              <button ${learned.length === 0 ? 'disabled' : ''} onclick="startSrsRandom()" class="flex-1 min-w-[200px] font-extrabold py-3.5 px-5 rounded-2xl border-b-4 min-h-[48px] ${learned.length > 0 ? 'bg-sky-500 hover:bg-sky-600 text-white border-sky-700 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'}">
-                ✨ ${learned.length > 0 ? 'Latihan Acak Kata yang Sudah Dipelajari' : 'Selesaikan 1 Lesson dulu untuk membuka SRS'}
-              </button>
-            </div>
-          </div>
-
-          ${learned.length > 0 ? `
-            <div class="space-y-3">
-              <h3 class="font-extrabold text-slate-700 px-1">Daftar Status Kosakata (${learned.length})</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${learned.map((it) => {
-                  const rec = appState.srs[it.id];
-                  const isDue = rec.nextReviewAt <= Date.now() || rec.box === 1;
-                  return `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
-                      <div>
-                        ${renderPhraseHTML(it, { size: 'sm' })}
-                        <p class="text-sm text-slate-600 font-medium mt-1">${escapeHtml(it.meaning_id)}</p>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <span class="inline-block text-xs font-extrabold px-2.5 py-1 rounded-full ${isDue ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">Kotak ${rec.box}/5</span>
-                        ${rec.wrongCount > 0 ? `<div class="text-[11px] text-slate-400 mt-1">Salah ${rec.wrongCount}x</div>` : ''}
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>
-            </div>` : ''}
-        </div>`;
-    }
-
-    function renderDictCards(list) {
-      if (list.length === 0) {
-        return '<div class="text-center py-12 bg-white rounded-3xl border border-slate-200 text-slate-400 text-sm">Tidak ada kosakata yang cocok.</div>';
-      }
-      return list.map((it) => `
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1.5">
-            <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">${it.isCustom ? 'Kustom' : `Unit ${it.unit} • L${it.lesson}`}</span>
-            <div>${renderPhraseHTML(it, { size: 'md' })}</div>
-            <p class="font-bold text-slate-800 text-sm">${escapeHtml(it.meaning_id)}</p>
-            <p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(it.taiwan_note)}</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="speakTW('${escapeHtml(it.traditional)}', 0.95)" class="p-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-600 border border-sky-200 min-w-[44px] min-h-[44px]" title="Normal">🔊</button>
-            <button onclick="speakTW('${escapeHtml(it.traditional)}', 0.65)" class="p-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 border border-amber-200 min-w-[44px] min-h-[44px]" title="Lambat">🐢</button>
-            ${it.isCustom ? `<button onclick="deleteCustomPhrase('${it.id}')" class="p-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 min-w-[44px] min-h-[44px]" title="Hapus Frasa Kustom">🗑️</button>` : ''}
-          </div>
-        </div>`).join('');
-    }
-
-    function getFilteredDict() {
-      const q = dictSearch.trim().toLowerCase();
-      return getAllItems().filter((it) => {
-        if (dictFilter === 'builtin' && it.isCustom) return false;
-        if (dictFilter === 'custom' && !it.isCustom) return false;
-        if (!q) return true;
-        return (
-          it.traditional.includes(dictSearch.trim()) ||
-          (it.meaning_id || '').toLowerCase().includes(q) ||
-          (it.pinyin || '').toLowerCase().includes(q) ||
-          (it.zhuyin || []).join('').includes(dictSearch.trim())
+        window.guoyugoLog(
+          "Runtime Error",
+          event.message || "Kesalahan skrip",
+          (event.filename || "") + ":" + (event.lineno || 0)
+        );
+      }, true);
+
+      window.addEventListener("unhandledrejection", function (event) {
+        var reason = event.reason;
+        window.guoyugoLog(
+          "Promise Rejection",
+          reason && reason.message ? reason.message : String(reason)
         );
       });
-    }
+    })();
+  </script>
 
-    function renderDictTab() {
-      const filtered = getFilteredDict();
-      return `
-        <div class="space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-xl font-black text-slate-800">Kamus & Frasa Kustom</h2>
-            <div class="flex items-center gap-2">
-              ${appState.customItems.length > 0 ? `
-                <button onclick="startCustomQuiz()" class="bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm px-4 py-2.5 rounded-2xl border-b-4 border-sky-700 min-h-[44px]">
-                  Latih Kustom (${appState.customItems.length})
-                </button>` : ''}
-              <button onclick="openCustomModal()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm px-4 py-2.5 rounded-2xl border-b-4 border-emerald-700 min-h-[44px]">
-                + Tambah Frasa Kustom
-              </button>
-            </div>
-          </div>
+  <!-- ========================================================= -->
+  <!-- FILE PENDUKUNG MODULAR (Urutan muat jangan diubah)        -->
+  <!-- ========================================================= -->
 
-          <div class="flex flex-col sm:flex-row gap-3">
-            <input type="text" value="${escapeHtml(dictSearch)}" oninput="onDictSearch(this.value)" placeholder="Cari Indonesia, Hanzi, Pinyin, atau Zhuyin..." class="flex-1 px-4 py-3 rounded-2xl border-2 border-slate-200 bg-white focus:border-emerald-500 focus:outline-none text-sm font-medium" />
-            <div class="flex items-center gap-1.5">
-              ${[['all', 'Semua'], ['builtin', 'Bawaan'], ['custom', 'Kustom']].map(([id, label]) => `
-                <button onclick="setDictFilter('${id}')" class="px-3.5 py-2.5 rounded-xl text-xs font-extrabold min-h-[44px] border-2 ${dictFilter === id ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'bg-white border-slate-200 text-slate-500'}">${label}</button>`).join('')}
-            </div>
-          </div>
+  <!-- File 4/7: Data 37 Zhuyin, 5 Nada, Kombinasi & Jalur Goresan -->
+  <script src="./bopomofo-data.js"></script>
 
-          <div id="dict-list" class="space-y-3">
-            ${renderDictCards(filtered)}
-          </div>
-        </div>`;
-    }
+  <!-- File 5/7: Mesin Kanvas Latihan Menulis Bopomofo 3 Tahap -->
+  <script src="./bopomofo-write.js"></script>
 
-    function renderSettingsTab() {
-      const s = appState.settings;
-      const sampleItem = CURRICULUM_DATA[2]; // 你吃飽了嗎？
-      return `
-        <div class="space-y-5">
-          <h2 class="text-xl font-black text-slate-800">Pengaturan Belajar</h2>
+  <!-- ========================================================= -->
+  <!-- MODUL MATERI (Ke depan cukup tambah 1 baris di bawah ini) -->
+  <!-- ========================================================= -->
+  <!-- File 6/7: Section 1 (Unit 1–3 Diperkaya) + Struktur Section -->
+  <script src="./materi-unit-1-3.js"></script>
+  <!-- Contoh penambahan materi berikutnya:
+  <script src="./materi-unit-4-5.js"></script>
+  <script src="./materi-unit-6-7.js"></script>
+  -->
 
-          <!-- Pratinjau & Toggle Tampilan Baca -->
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 space-y-4">
-            <h3 class="font-extrabold text-slate-800">Tampilan Baca Mandarin</h3>
-            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-center">
-              <div class="text-[11px] font-bold uppercase text-slate-400 mb-2">Pratinjau Langsung</div>
-              ${renderPhraseHTML(sampleItem, { size: 'md', center: true, underline: true })}
-            </div>
+  <!-- File 3/7: Mesin Utama Aplikasi (wajib paling terakhir) -->
+  <script src="./app.js"></script>
 
-            <div class="flex items-center justify-between gap-4 pt-1">
-              <div>
-                <h4 class="font-extrabold text-slate-800 text-sm">Tampilkan Pinyin Kecil di Atas Huruf</h4>
-                <p class="text-xs text-slate-500 mt-0.5">Menampilkan Pinyin sejajar di atas setiap aksara Hanzi (seperti Duolingo).</p>
-              </div>
-              <button onclick="updateSetting('showPinyin', ${!s.showPinyin})" class="w-14 h-8 rounded-full p-1 transition-colors shrink-0 ${s.showPinyin ? 'bg-emerald-500' : 'bg-slate-300'}">
-                <div class="w-6 h-6 rounded-full bg-white shadow transition-transform ${s.showPinyin ? 'translate-x-6' : ''}"></div>
-              </button>
-            </div>
-            <hr class="border-slate-100" />
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <h4 class="font-extrabold text-slate-800 text-sm">Tampilkan Zhuyin / Bopomofo (ㄅㄆㄇㄈ)</h4>
-                <p class="text-xs text-slate-500 mt-0.5">Menampilkan Zhuyin standar Taiwan sejajar di bawah setiap huruf.</p>
-              </div>
-              <button onclick="updateSetting('showZhuyin', ${!s.showZhuyin})" class="w-14 h-8 rounded-full p-1 transition-colors shrink-0 ${s.showZhuyin ? 'bg-emerald-500' : 'bg-slate-300'}">
-                <div class="w-6 h-6 rounded-full bg-white shadow transition-transform ${s.showZhuyin ? 'translate-x-6' : ''}"></div>
-              </button>
-            </div>
-            <hr class="border-slate-100" />
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <h4 class="font-extrabold text-slate-800 text-sm">Pewarnaan Nada (Tone Colors)</h4>
-                <p class="text-xs mt-1 space-x-1.5">
-                  <span class="text-blue-600 font-bold">Nada 1</span>
-                  <span class="text-emerald-600 font-bold">Nada 2</span>
-                  <span class="text-purple-600 font-bold">Nada 3</span>
-                  <span class="text-rose-600 font-bold">Nada 4</span>
-                  <span class="text-slate-500 font-bold">Netral</span>
-                </p>
-              </div>
-              <button onclick="updateSetting('toneColors', ${!s.toneColors})" class="w-14 h-8 rounded-full p-1 transition-colors shrink-0 ${s.toneColors ? 'bg-emerald-500' : 'bg-slate-300'}">
-                <div class="w-6 h-6 rounded-full bg-white shadow transition-transform ${s.toneColors ? 'translate-x-6' : ''}"></div>
-              </button>
-            </div>
-            <hr class="border-slate-100" />
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <h4 class="font-extrabold text-slate-800 text-sm">Buka Semua Pelajaran (Mode Bebas)</h4>
-                <p class="text-xs text-slate-500 mt-0.5">Buka seluruh 6 Lesson sekaligus tanpa harus urut.</p>
-              </div>
-              <button onclick="updateSetting('unlockAll', ${!s.unlockAll})" class="w-14 h-8 rounded-full p-1 transition-colors shrink-0 ${s.unlockAll ? 'bg-sky-500' : 'bg-slate-300'}">
-                <div class="w-6 h-6 rounded-full bg-white shadow transition-transform ${s.unlockAll ? 'translate-x-6' : ''}"></div>
-              </button>
-            </div>
-          </div>
-
-          <!-- Perbaiki Mandiri & Suara -->
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-extrabold text-slate-800">Suara zh-TW & Perbaiki Mandiri</h3>
-              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${twVoiceStatus.hasTW ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${twVoiceStatus.hasTW ? 'zh-TW Siap' : 'Cadangan'}</span>
-            </div>
-            <p class="text-xs text-slate-500">Suara aktif: <strong class="text-slate-700">${escapeHtml(twVoiceStatus.activeVoiceName)}</strong></p>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="speakTW('早安！你吃飽了嗎？', 0.95)" class="flex-1 min-w-[120px] bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-sm py-2.5 px-4 rounded-xl min-h-[44px]">🔊 Tes Normal</button>
-              <button onclick="speakTW('早安！你吃飽了嗎？', 0.65)" class="flex-1 min-w-[120px] bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-bold text-sm py-2.5 px-4 rounded-xl min-h-[44px]">🐢 Tes Lambat</button>
-              <button onclick="openDebugModal()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm py-3 px-4 rounded-2xl min-h-[44px]">🔧 Buka Perbaiki Mandiri & Diagnostik</button>
-            </div>
-          </div>
-
-          <!-- Export / Import / Reset -->
-          <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 space-y-3">
-            <h3 class="font-extrabold text-slate-800">Backup & Portabilitas Data</h3>
-            <div class="flex flex-wrap gap-3">
-              <button onclick="exportJson()" class="flex-1 min-w-[140px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 px-4 rounded-2xl min-h-[44px]">⬇️ Export JSON</button>
-              <label class="flex-1 min-w-[140px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm py-3 px-4 rounded-2xl text-center cursor-pointer min-h-[44px] flex items-center justify-center">
-                ⬆️ Import JSON
-                <input type="file" accept=".json" onchange="importJson(event)" class="hidden" />
-              </label>
-            </div>
-            <button onclick="openResetModal()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-sm py-3 px-4 rounded-2xl min-h-[44px]">🗑️ Reset Semua Progres</button>
-          </div>
-        </div>`;
-    }
-
-    function render() {
-      const root = document.getElementById('app');
-      if (quizSession) {
-        root.innerHTML = renderQuizView();
-        return;
-      }
-
-      const { due } = getSrsStats();
-      const doneLessons = appState.completedLessons.length;
-      const learnedCount = Object.keys(appState.srs).length;
-      const totalBuiltin = CURRICULUM_DATA.length;
-      const pyOn = appState.settings.showPinyin;
-      const showSandboxBanner = isInsideSandboxIframe() && !sandboxBannerDismissed && !twVoiceStatus.hasTW;
-
-      const navs = [
-        { id: 'learn', label: 'Belajar', icon: '📖' },
-        { id: 'review', label: 'Ulasan', icon: '🔄', badge: due.length },
-        { id: 'dict', label: 'Kamus', icon: '📚' },
-        { id: 'settings', label: 'Pengaturan', icon: '⚙️' }
-      ];
-
-      let content = '';
-      if (activeTab === 'learn') content = renderLearnTab();
-      else if (activeTab === 'review') content = renderReviewTab();
-      else if (activeTab === 'dict') content = renderDictTab();
-      else content = renderSettingsTab();
-
-      root.innerHTML = `
-        <div class="min-h-screen flex flex-col md:flex-row">
-          <!-- Sidebar Desktop -->
-          <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-slate-200 p-4 sticky top-0 h-screen shrink-0">
-            <div class="flex items-center gap-2.5 px-3 py-2 mb-6">
-              <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center font-tc font-black text-xl shadow-[0_4px_0_0_#059669]">國</div>
-              <div>
-                <h1 class="font-black text-xl tracking-tight text-emerald-600 leading-none">GuóyǔGo</h1>
-                <p class="text-xs text-slate-400 font-medium mt-0.5">國語Go • Taiwan</p>
-              </div>
-            </div>
-            <nav class="flex flex-col gap-2 flex-1">
-              ${navs.map((n) => `
-                <button onclick="setTab('${n.id}')" class="flex items-center justify-between px-4 py-3 rounded-2xl font-bold text-sm min-h-[48px] ${activeTab === n.id ? 'bg-emerald-50 text-emerald-700 border-2 border-emerald-400' : 'text-slate-600 hover:bg-slate-100 border-2 border-transparent'}">
-                  <span class="flex items-center gap-3"><span class="text-lg">${n.icon}</span>${n.label}</span>
-                  ${n.badge ? `<span class="bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">${n.badge}</span>` : ''}
-                </button>`).join('')}
-            </nav>
-            <div class="mt-auto p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs font-bold text-slate-600">
-              <div class="flex justify-between"><span>Lesson Selesai</span><span class="text-emerald-600">${doneLessons}/6</span></div>
-              <div class="flex justify-between"><span>Frasa SRS</span><span class="text-sky-600">${learnedCount}/${totalBuiltin}</span></div>
-              <div class="flex justify-between"><span>Mode Latihan</span><span class="text-sky-600">Bebas (∞)</span></div>
-            </div>
-          </aside>
-
-          <!-- Main Content -->
-          <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-10">
-            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 py-3">
-              <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 md:hidden">
-                  <div class="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-tc font-black text-base shadow-[0_3px_0_0_#059669]">國</div>
-                  <span class="font-black text-base sm:text-lg text-emerald-600">GuóyǔGo</span>
-                </div>
-                <div class="flex items-center gap-2 ml-auto">
-                  <button onclick="quickTogglePinyin()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition-all min-h-[38px] ${pyOn ? 'bg-emerald-50 border-emerald-400 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Tampilkan/Sembunyikan Pinyin Kecil">
-                    Pinyin: ${pyOn ? 'ON' : 'OFF'}
-                  </button>
-                  <div class="hidden sm:block bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-xl text-xs font-extrabold text-sky-700">
-                    📚 ${learnedCount}/${totalBuiltin} Frasa
-                  </div>
-                  <button onclick="openDebugModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 min-w-[38px] min-h-[38px] text-sm" title="Perbaiki Mandiri & Diagnostik">🔧</button>
-                </div>
-              </div>
-            </header>
-
-            ${showSandboxBanner ? `
-              <div class="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
-                <div class="max-w-3xl mx-auto flex items-center justify-between gap-3 text-xs text-amber-900">
-                  <span>🔊 <strong>Mode Preview:</strong> Suara <code>zh-TW</code> dibatasi di ruang Preview dan akan aktif penuh saat file <code>index.html</code> dibuka di Google Chrome.</span>
-                  <button onclick="dismissSandboxBanner()" class="font-black text-amber-700 px-2 py-1 rounded-lg hover:bg-amber-100 shrink-0">✕</button>
-                </div>
-              </div>` : ''}
-
-            <main class="flex-1 px-4 py-6 max-w-3xl w-full mx-auto">
-              ${content}
-            </main>
-          </div>
-
-          <!-- Bottom Bar Mobile -->
-          <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-2 py-1.5 z-30 flex justify-around safe-bottom">
-            ${navs.map((n) => `
-              <button onclick="setTab('${n.id}')" class="relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl min-w-[64px] min-h-[48px] ${activeTab === n.id ? 'text-emerald-600' : 'text-slate-400'}">
-                <span class="text-lg leading-none">${n.icon}</span>
-                <span class="text-[11px] font-extrabold mt-1">${n.label}</span>
-                ${n.badge ? `<span class="absolute top-1 right-2 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full">${n.badge}</span>` : ''}
-              </button>`).join('')}
-          </nav>
-        </div>`;
-    }
-
-    // =========================================================================
-    // 7. EVENT HANDLERS & MODALS
-    // =========================================================================
-    window.setTab = (tab) => { activeTab = tab; render(); window.scrollTo(0, 0); };
-    window.dismissSandboxBanner = () => { sandboxBannerDismissed = true; render(); };
-    window.quickTogglePinyin = () => {
-      appState.settings.showPinyin = !appState.settings.showPinyin;
-      saveState();
-      render();
-    };
-
-    window.startLesson = (unit, lesson) => {
-      const items = CURRICULUM_DATA.filter((i) => i.unit === unit && i.lesson === lesson);
-      const uMeta = UNITS_META.find((u) => u.unit === unit);
-      const lMeta = uMeta.lessons.find((l) => l.lesson === lesson);
-      startQuiz('lesson', items, { unit, lesson, lessonKey: `${unit}-${lesson}`, title: lMeta.title });
-    };
-    window.startSrsDue = () => startQuiz('srs', getSrsStats().due.slice(0, 6), { title: 'Ulasan SRS Jatuh Tempo' });
-    window.startSrsRandom = () => startQuiz('srs', shuffle(getSrsStats().learned).slice(0, 6), { title: 'Latihan Acak SRS' });
-    window.startCustomQuiz = () => startQuiz('custom', appState.customItems.slice(0, 6), { title: 'Latihan Frasa Kustom' });
-    window.exitQuiz = () => { quizSession = null; render(); };
-
-    window.selectOption = (id, audioText) => {
-      if (quizSession.feedback) return;
-      quizSession.selectedOptId = id;
-      if (audioText) speakTW(audioText, 0.95);
-      render();
-    };
-    window.addWbChip = (chipId) => {
-      if (quizSession.feedback) return;
-      const q = quizSession.queue[quizSession.currentIndex];
-      const chip = q.chips.find((c) => c.chipId === chipId);
-      if (chip && !quizSession.wbSelected.some((c) => c.chipId === chipId)) {
-        quizSession.wbSelected.push(chip);
-        speakTW(chip.text, 0.95);
-        render();
-      }
-    };
-    window.removeWbChip = (chipId) => {
-      if (quizSession.feedback) return;
-      quizSession.wbSelected = quizSession.wbSelected.filter((c) => c.chipId !== chipId);
-      render();
-    };
-    window.toggleHint = () => { quizSession.showHint = !quizSession.showHint; render(); };
-    window.onTypingChange = (val) => {
-      quizSession.typingInput = val;
-      const btn = document.getElementById('btn-check');
-      if (btn) {
-        const ok = val.trim().length > 0;
-        btn.disabled = !ok;
-        btn.className = `w-full py-4 rounded-2xl font-extrabold text-base border-b-4 transition-all min-h-[52px] ${ok ? 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700 active:translate-y-0.5' : 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed'}`;
-      }
-    };
-
-    window.onDictSearch = (val) => {
-      dictSearch = val;
-      const listEl = document.getElementById('dict-list');
-      if (listEl) listEl.innerHTML = renderDictCards(getFilteredDict());
-    };
-    window.setDictFilter = (f) => { dictFilter = f; render(); };
-    window.deleteCustomPhrase = (id) => {
-      appState.customItems = appState.customItems.filter((it) => it.id !== id);
-      delete appState.srs[id];
-      saveState();
-      render();
-      showToast('Frasa kustom dihapus.');
-    };
-
-    window.updateSetting = (key, val) => {
-      appState.settings[key] = val;
-      saveState();
-      render();
-    };
-
-    window.closeModal = () => { document.getElementById('modal-root').innerHTML = ''; };
-
-    window.openCustomModal = () => {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto animate-pop">
-            <div class="flex items-center justify-between">
-              <h3 class="text-lg font-black text-slate-800">Tambah Frasa Kustom</h3>
-              <button onclick="closeModal()" class="p-2 text-slate-400 hover:bg-slate-100 rounded-xl font-black">✕</button>
-            </div>
-            <form onsubmit="submitCustomPhrase(event)" class="space-y-3">
-              <div>
-                <label class="block text-xs font-extrabold text-slate-600 mb-1">Aksara Tradisional (Wajib)</label>
-                <input id="cf-trad" type="text" required placeholder="Contoh: 拜託你了！" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-tc" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-slate-600 mb-1">Pinyin per Karakter (Pisah spasi)</label>
-                <input id="cf-py" type="text" placeholder="Contoh: bài tuō nǐ le" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-slate-600 mb-1">Zhuyin per Karakter (Pisah spasi)</label>
-                <input id="cf-zy" type="text" placeholder="Contoh: ㄅㄞˋ ㄊㄨㄛ ㄋㄧˇ ˙ㄌㄜ" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm font-tc" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-slate-600 mb-1">Arti Bahasa Indonesia (Wajib)</label>
-                <input id="cf-mean" type="text" required placeholder="Contoh: Tolong bantu aku ya!" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-slate-600 mb-1">Catatan Taiwan (Opsional)</label>
-                <textarea id="cf-note" rows="2" placeholder="Nuansa pemakaian di chat sehari-hari..." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-sm"></textarea>
-              </div>
-              <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-3 rounded-2xl border-b-4 border-emerald-700 min-h-[48px]">Simpan Frasa</button>
-            </form>
-          </div>
-        </div>`;
-    };
-
-    window.submitCustomPhrase = (e) => {
-      e.preventDefault();
-      const trad = document.getElementById('cf-trad').value.trim();
-      const pyRaw = document.getElementById('cf-py').value.trim();
-      const zyRaw = document.getElementById('cf-zy').value.trim();
-      const mean = document.getElementById('cf-mean').value.trim();
-      const note = document.getElementById('cf-note').value.trim();
-      if (!trad || !mean) return;
-
-      const chars = Array.from(trad);
-      const pyTokens = pyRaw ? pyRaw.split(/\s+/) : [];
-      const zyTokens = zyRaw ? zyRaw.split(/\s+/) : [];
-      let pyPtr = 0, zyPtr = 0;
-
-      const pinyinChars = chars.map((ch) => (PUNCT_REGEX.test(ch) ? '' : (pyTokens[pyPtr++] || '')));
-      const zhuyinArr = chars.map((ch) => (PUNCT_REGEX.test(ch) ? '' : (zyTokens[zyPtr++] || '')));
-
-      const cleanChars = chars.filter((c) => !PUNCT_REGEX.test(c));
-      const newItem = {
-        id: `custom_${Date.now()}`,
-        unit: 0, lesson: 0, isCustom: true,
-        traditional: trad,
-        pinyinChars,
-        zhuyin: zhuyinArr,
-        pinyin: pyRaw,
-        meaning_id: mean,
-        tokens: cleanChars.length >= 2 ? cleanChars : [trad],
-        distractors: ['好', '喔', '啦'],
-        taiwan_note: note || 'Frasa kustom dari catatan belajarmu sendiri.'
-      };
-
-      appState.customItems.unshift(newItem);
-      saveState();
-      closeModal();
-      render();
-      showToast('Frasa kustom berhasil ditambahkan!');
-    };
-
-    window.openResetModal = () => {
-      document.getElementById('modal-root').innerHTML = `
-        <div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center animate-pop">
-            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-2xl">⚠️</div>
-            <h3 class="text-lg font-black text-slate-800">Reset Semua Progres?</h3>
-            <p class="text-sm text-slate-500">Daftar Lesson selesai, riwayat SRS, jumlah sesi, dan frasa kustom akan dihapus permanen. Pastikan kamu sudah Export JSON jika perlu.</p>
-            <div class="flex gap-3 pt-2">
-              <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 font-bold text-slate-600 min-h-[44px]">Batal</button>
-              <button onclick="confirmReset()" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-extrabold border-b-4 border-rose-700 min-h-[44px]">Ya, Reset</button>
-            </div>
-          </div>
-        </div>`;
-    };
-
-    window.confirmReset = () => {
-      appState = structuredClone(DEFAULT_STATE);
-      saveState();
-      closeModal();
-      render();
-      showToast('Semua progres berhasil direset.');
-    };
-
-    window.exportJson = () => {
-      try {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `guoyugo-backup-${getLocalDateStr()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Backup JSON berhasil diunduh.');
-      } catch {
-        showToast('Gagal mengekspor data.');
-      }
-    };
-
-    window.importJson = (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (!parsed || typeof parsed !== 'object') throw new Error();
-          appState = sanitizeImportedState(parsed);
-          saveState();
-          render();
-          showToast('Progres & frasa kustom berhasil dipulihkan!');
-        } catch {
-          showToast('File JSON tidak valid.');
+  <!-- Penjaga Boot & Pendaftaran Service Worker -->
+  <script>
+    (function () {
+      if (!window.GUOYUGO_BOOTED) {
+        var spinner = document.querySelector(".boot-spinner");
+        var textEl = document.getElementById("boot-status-text");
+        var missEl = document.getElementById("boot-missing-files");
+        if (spinner) spinner.style.display = "none";
+        if (textEl) {
+          textEl.textContent =
+            "Kerangka index.html sudah aktif. Unggah file pendukung lainnya ke repository agar aplikasi berjalan penuh.";
         }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    };
+        if (missEl && window.GUOYUGO_MISSING_FILES.length > 0) {
+          missEl.hidden = false;
+          missEl.textContent = "File belum ditemukan: " + window.GUOYUGO_MISSING_FILES.join(", ");
+        }
+      }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      refreshVoices();
-      render();
-    });
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+    })();
   </script>
 </body>
 </html>
-
