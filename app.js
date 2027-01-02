@@ -1727,7 +1727,7 @@
             activeSession.checked = true;
             activeSession.lastCorrect = true;
             recordFirstTry(q, res && res.mistakes === 0);
-            bumpBopomofoMastery(q.bopo.id, q.stage === 3 ? 28 : (q.stage === 2 ? 22 : 16));
+            bumpBopomofoMastery(q.bopo.id, q.stage === 3 ? 40 : (q.stage === 2 ? 35 : 25));
             speakTW(q.bopo.speakText || q.bopo.symbol, false);
             renderQuizFooter();
           }
