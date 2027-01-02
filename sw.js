@@ -6,7 +6,7 @@
    tambahkan namanya di CORE_ASSETS lalu naikkan angka CACHE_NAME (v5, dst.).
    ========================================================================== */
 
-const CACHE_NAME = "guoyugo-pwa-v4";
+const CACHE_NAME = "guoyugo-pwa-v5";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,8 @@ const CORE_ASSETS = [
   "./app.js",
   "./bopomofo-data.js",
   "./bopomofo-write.js",
-  "./materi-unit-1-3.js"
+  "./materi-unit-1-3.js", 
+   "./materi-unit-4-6.js"
 ];
 
 self.addEventListener("install", (event) => {
