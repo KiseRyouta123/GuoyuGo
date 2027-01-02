@@ -6,7 +6,7 @@
    tambahkan namanya di CORE_ASSETS lalu naikkan angka CACHE_NAME (v5, dst.).
    ========================================================================== */
 
-const CACHE_NAME = "guoyugo-pwa-v5";
+const CACHE_NAME = "guoyugo-pwa-v6";
 const CORE_ASSETS = [
   "./",
   "./index.html",
