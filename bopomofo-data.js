@@ -58,9 +58,9 @@
             keyboardTip: "Pojok kiri atas keyboard Bopomofo (tombol 1).",
             example: { traditional: "爸爸", pinyin: "bà ba", zhuyin: "ㄅㄚˋ ㄅㄚ˙", meaning: "Ayah" },
             strokes: [
-              [[26, 26], [74, 26], [70, 62], [62, 82], [48, 74]]
-            ]
-          },
+  [[34, 16], [26, 38], [76, 38], [72, 68], [62, 84], [46, 76]]
+]
+          }, 
           {
             id: "zh_p",
             symbol: "ㄆ",
@@ -124,9 +124,9 @@
             keyboardTip: "Baris angka kolom kedua (tombol 2).",
             example: { traditional: "對不起", pinyin: "duì bù qǐ", zhuyin: "ㄉㄨㄟˋ ㄅㄨˋ ㄑㄧˇ", meaning: "Maaf" },
             strokes: [
-              [[24, 26], [76, 26], [72, 64], [62, 82], [48, 74]],
-              [[50, 26], [40, 58], [22, 82]]
-            ]
+  [[34, 16], [26, 38], [76, 38], [72, 68], [62, 84], [46, 76]],
+  [[50, 38], [40, 62], [20, 84]]
+]
           },
           {
             id: "zh_t",
@@ -166,8 +166,8 @@
             keyboardTip: "Baris bawah kolom kedua (tombol X).",
             example: { traditional: "老師", pinyin: "lǎo shī", zhuyin: "ㄌㄠˇ ㄕ", meaning: "Guru" },
             strokes: [
-              [[24, 34], [76, 34], [72, 66], [62, 82], [48, 74]],
-              [[52, 16], [44, 54], [22, 82]]
+              [[32, 18], [24, 38], [78, 38], [74, 68], [64, 84], [48, 76]],
+              [[56, 16], [46, 56], [22, 84]]
             ]
           }
         ]
@@ -379,9 +379,9 @@
             keyboardTip: "Baris ketiga kolom keenam (tombol H).",
             example: { traditional: "差不多", pinyin: "chà bù duō", zhuyin: "ㄔㄚˋ ㄅㄨˋ ㄉㄨㄛ", meaning: "Kurang lebih" },
             strokes: [
-              [[20, 44], [80, 34]],
-              [[46, 16], [46, 72], [56, 80], [78, 80], [80, 68]]
-            ]
+  [[20, 34], [80, 34]],
+  [[50, 16], [34, 54], [74, 54], [64, 74], [46, 84]]
+]
           },
           {
             id: "zh_s",
